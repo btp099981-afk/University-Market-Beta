@@ -67,7 +67,7 @@ const ENDPOINT='https://fra.cloud.appwrite.io/v1',PROJECT='6b2965640034b68015de'
 const client=new Appwrite.Client().setEndpoint(ENDPOINT).setProject(PROJECT);
 const account=new Appwrite.Account(client),tables=new Appwrite.TablesDB(client);
 const realtime=new Appwrite.Realtime(client);
-const $=s=>document.querySelector(s);let currentUser=null,currentProfile=null,view='home',activeChat=null,realtimeSubscription=null; const ADMIN_EMAIL='bylalzby97@gmail.com'; let feedCache=null,feedCacheAt=0; const isAdminEmail=()=>!!(currentUser&&currentUser.email===ADMIN_EMAIL); const isAdmin=()=>!!(isAdminEmail()&&currentUser.emailVerification===true);
+const $=s=>document.querySelector(s);let currentUser=null,currentProfile=null,view='home',activeChat=null,realtimeSubscription=null; const ADMIN_USER_ID='6b297159001b33566b14'; let feedCache=null,feedCacheAt=0; const isAdminEmail=()=>!!(currentUser&&currentUser.$id===ADMIN_USER_ID); const isAdmin=()=>isAdminEmail();
 async function startRealtime(){
  if(!currentUser||realtimeSubscription)return;
  try{
@@ -132,7 +132,6 @@ async function showProfile(){if(!await requireAuth())return;const p=currentProfi
 async function logout(){await stopRealtime();try{await account.deleteSession({sessionId:'current'})}catch(e){}currentUser=null;currentProfile=null;syncHeader();setView('home');toast('تم تسجيل الخروج')}
 async function showAdmin(){
  if(!isAdminEmail()){toast('هذه الصفحة مخصصة لحساب المالك فقط');setView('home');return}
- if(!isAdmin()){$('#feed').classList.add('hidden');const o=$('#other');o.classList.remove('hidden');o.innerHTML='<div style="padding:20px"><h2>تأكيد حساب المالك</h2><p style="line-height:1.9">تم التعرف على بريد المالك، لكن البريد الإلكتروني لم يتم توثيقه بعد. لحماية بيانات الطلاب، لن نعرض لوحة الإدارة قبل إكمال التوثيق.</p><button class="btn primary" id="sendAdminVerification">إرسال رابط التوثيق إلى البريد</button><p class="muted">افتح رسالة Appwrite في بريدك، ثم ارجع إلى سند وسجّل الدخول مجددًا.</p></div>';$('#sendAdminVerification').onclick=async()=>{try{await account.createVerification({url:window.location.origin});toast('أرسلنا رابط التوثيق إلى بريد المالك. تحقق من الوارد والرسائل غير المرغوبة.')}catch(e){toast(e.message||'تعذر إرسال رابط التوثيق')}};return}
  $('#feed').classList.add('hidden');const o=$('#other');o.classList.remove('hidden');o.innerHTML='<div class="empty">جارٍ تحميل لوحة الإدارة...</div>';
  try{
   const [p,q]=await Promise.all([
