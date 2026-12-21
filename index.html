@@ -39,7 +39,7 @@ header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0
 <article class="card post" data-search="تشريح anatomy brachial plexus"><div class="posthead"><div class="avatar">ع</div><div><strong>عمر</strong><div class="meta">طب أسنان · مثال توضيحي</div></div><span class="tag">تشريح</span></div><p>أفضل طريقة لحفظ Brachial Plexus وربط الفروع بالـ clinical lesions شنو؟</p><div class="postfoot"><button class="textbtn" data-reply>شارك بالشرح</button><button class="textbtn" data-thanks>♡ مفيد</button></div></article>
 </div>
 <div id="other" class="card empty hidden"></div>
-<section class="banner"><h2>تحتاج تتعلّم الموضوع بصورة أعمق؟</h2><p>Clinova توفر محتوى طبيًا منظمًا ودروسًا ومراجع واختبارات تساعدك في رحلتك التعليمية. سند يساعدك مع زملائك، وClinova تساعدك على التقدم.</p><button class="btn primary" id="clinova">اكتشف Clinova</button></section>
+<section class="banner"><h2>تحتاج تتعلّم الموضوع بصورة أعمق؟</h2><p>Clinova توفر محتوى طبيًا منظمًا ودروسًا ومراجع واختبارات تساعدك في رحلتك التعليمية. سند يساعدك مع زملائك، وClinova تساعدك على التقدم.</p><a class="btn primary" id="clinova" href="https://clinova-bill-preview.onrender.com/stitch-design/expanded/clinova_home_responsive.html" target="_blank" rel="noopener noreferrer" style="display:inline-block;text-decoration:none">اكتشف Clinova</a></section>
 </main>
 </div>
 <nav class="mobile"><button data-view="home"><b>⌂</b>الرئيسية</button><button data-view="questions"><b>؟</b>الأسئلة</button><button data-view="people"><b>♙</b>الزملاء</button><button data-view="messages"><b>✉</b>التواصل</button><button data-view="profile"><b>◎</b>حسابي</button></nav>
@@ -53,6 +53,6 @@ function publish(){const v=$('#question').value.trim();if(!v){$('#question').foc
 function setView(v){view=v;document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.view===v));const names={home:'طلاب يساعدون طلابًا',questions:'أسئلة الطلاب',people:'زملاء مستعدون للمساعدة',messages:'التواصل بين الطلاب',profile:'ملفي الدراسي'};$('#title').textContent=names[v]||names.home;const copy={people:'هنا سنضيف البحث عن زملاء حسب الجامعة والتخصص والمواد التي يستطيعون شرحها.',messages:'هنا ستكون المحادثات المباشرة بين الطلاب. لم يتم تفعيل الرسائل الحقيقية بعد.',profile:'هنا سيكون ملفك الدراسي وتخصصك والجامعة والمواد التي يمكنك المساعدة فيها.'};$('#feed').classList.toggle('hidden',!['home','questions'].includes(v));$('#other').classList.toggle('hidden',['home','questions'].includes(v));$('#other').textContent=copy[v]||''}
 $('#publish').onclick=publish;$('#askFocus').onclick=()=>$('#question').focus();$('#join').onclick=auth;$('#login').onclick=auth;$('#question').addEventListener('keydown',e=>{if(e.key==='Enter')publish()});$('#search').addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.post').forEach(p=>p.classList.toggle('hidden',!p.dataset.search.includes(q)))});
 document.addEventListener('click',e=>{const n=e.target.closest('[data-view]');if(n)setView(n.dataset.view);if(e.target.closest('[data-reply]'))toast('التواصل الحقيقي سيُفعّل بعد ربط الحسابات والرسائل');if(e.target.closest('[data-thanks]'))toast('شكرًا لتشجيع زميلك')});
-$('#clinova').onclick=()=>toast('سنربط هذا الزر برابط Clinova الرسمي قبل النشر العام.');
+
 </script>
 </body></html>
