@@ -44,6 +44,15 @@ header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0
 </div>
 <nav class="mobile"><button data-view="home"><b>⌂</b>الرئيسية</button><button data-view="questions"><b>؟</b>الأسئلة</button><button data-view="people"><b>♙</b>الزملاء</button><button data-view="messages"><b>✉</b>التواصل</button><button data-view="profile"><b>◎</b>حسابي</button></nav>
 <div id="modal"></div><div id="toast" class="toast hidden"></div>
+<script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0"></script>
+<script>
+/* SANAD Appwrite client — public project settings only; never place API secrets here. */
+const sanadAppwriteClient = new Appwrite.Client()
+  .setEndpoint('https://fra.cloud.appwrite.io/v1')
+  .setProject('6b2965640034b68015de');
+const sanadAccount = new Appwrite.Account(sanadAppwriteClient);
+window.SANAD_BACKEND = { client: sanadAppwriteClient, account: sanadAccount };
+</script>
 <script>
 const $=s=>document.querySelector(s);let view='home';
 function toast(s){const t=$('#toast');t.textContent=s;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),2600)}
