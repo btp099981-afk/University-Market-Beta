@@ -78,7 +78,7 @@ async function startRealtime(){
    if(events.some(x=>x.includes('.questions.rows.'))){feedCache=null;if(['home','questions'].includes(view))loadFeed(true)}
    if(events.some(x=>x.includes('.messages.rows.'))){
     if(activeChat&&((row.sender_id===currentUser.$id&&row.receiver_id===activeChat.id)||(row.sender_id===activeChat.id&&row.receiver_id===currentUser.$id)))refreshChat();
-    if(view==='messages')showMessages();
+    if(view==='messages'&&!activeChat)showMessages();
    }
    if(events.some(x=>x.includes('.answers.rows.'))){
     const target=document.getElementById('answers-'+(row.question_id||''));
