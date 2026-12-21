@@ -39,7 +39,21 @@ header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0
 </main></div>
 <nav class="mobile"><button data-view="home"><b>⌂</b>الرئيسية</button><button data-view="questions"><b>؟</b>الأسئلة</button><button data-view="people"><b>♙</b>الزملاء</button><button data-view="messages"><b>✉</b>الرسائل</button><button data-view="profile"><b>◎</b>حسابي</button></nav>
 <div id="modal"></div><div id="toast" class="toast hidden"></div>
-<script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0" onerror="this.onerror=null;this.src='https://unpkg.com/appwrite@30.1.0'"></script>
+<script>
+/* Keep the primary actions responsive even if the SDK CDN fails to load. */
+window.addEventListener('error',function(event){
+  if(!window.Appwrite && (event.message||'').toLowerCase().includes('appwrite')){
+    ['join','login'].forEach(function(id){
+      var button=document.getElementById(id);
+      if(button) button.addEventListener('click',function(){
+        var box=document.getElementById('toast');
+        if(box){box.textContent='تعذر تحميل خدمة الحسابات. تحقق من اتصال الإنترنت ثم أعد تحميل الصفحة.';box.classList.remove('hidden');}
+      });
+    });
+  }
+});
+</script>
 <script>
 const ENDPOINT='https://fra.cloud.appwrite.io/v1',PROJECT='6b2965640034b68015de',DB='sanad_main';
 const client=new Appwrite.Client().setEndpoint(ENDPOINT).setProject(PROJECT);
