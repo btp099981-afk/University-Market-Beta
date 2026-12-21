@@ -90,7 +90,7 @@ async function startRealtime(){
   });
  }catch(err){console.warn('SANAD realtime connection failed:',err);toast('الاتصال اللحظي غير متاح حاليًا؛ سنحاول إعادة الاتصال عند إعادة فتح الصفحة.')}
 }
-async function stopRealtime(){try{if(realtimeSubscription)await realtimeSubscription.close();}catch(e){}realtimeSubscription=null;try{await Promise.resolve()}catch(e){}}
+async function stopRealtime(){try{if(realtimeSubscription)await realtimeSubscription.close();}catch(e){}realtimeSubscription=null;}
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),3200)};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const perms={readAny:()=>Appwrite.Permission.read(Appwrite.Role.any()),createUsers:()=>Appwrite.Permission.create(Appwrite.Role.users())};
