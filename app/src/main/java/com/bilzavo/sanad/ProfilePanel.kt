@@ -59,6 +59,7 @@ fun ProfilePanel(api: AppwriteRestClient, isArabic: Boolean, onSignedOut: () -> 
             } catch (profileError: AppwriteApiException) {
                 if (profileError.statusCode != 404) throw profileError
                 editing = true
+                error = if (isArabic) "أكمل ملفك الشخصي حتى تظهر في دليل الطلاب." else "Complete your profile to appear in the student directory."
             }
             editName = name
             editSpecialty = specialty
