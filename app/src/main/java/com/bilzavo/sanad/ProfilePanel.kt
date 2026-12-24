@@ -12,7 +12,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.bilzavo.sanad.data.AppwriteApiException
 import com.bilzavo.sanad.data.AppwriteRestClient
 import kotlinx.coroutines.launch
 
@@ -31,9 +34,16 @@ fun ProfilePanel(api: AppwriteRestClient, isArabic: Boolean, onSignedOut: () -> 
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var specialty by remember { mutableStateOf("") }
+    var university by remember { mutableStateOf("") }
+    var editName by remember { mutableStateOf("") }
+    var editSpecialty by remember { mutableStateOf("") }
+    var editUniversity by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
+    var saving by remember { mutableStateOf(false) }
     var signingOut by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var saved by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(api) {
@@ -42,8 +52,17 @@ fun ProfilePanel(api: AppwriteRestClient, isArabic: Boolean, onSignedOut: () -> 
             val account = api.currentAccount()
             name = account.optString("name")
             email = account.optString("email")
-            val profile = api.getProfile(account.getString("$" + "id"))
-            specialty = profile.optString("specialty")
+            try {
+                val profile = api.getProfile(account.getString("$" + "id"))
+                specialty = profile.optString("specialty")
+                university = profile.optString("university")
+            } catch (profileError: AppwriteApiException) {
+                if (profileError.statusCode != 404) throw profileError
+                editing = true
+            }
+            editName = name
+            editSpecialty = specialty
+            editUniversity = university
         } catch (exception: Exception) {
             error = exception.message
         } finally {
@@ -60,12 +79,85 @@ fun ProfilePanel(api: AppwriteRestClient, isArabic: Boolean, onSignedOut: () -> 
                 Text(if (isArabic) "ملفك الشخصي" else "Your profile", style = MaterialTheme.typography.titleLarge)
                 if (loading) {
                     CircularProgressIndicator()
+                } else if (editing) {
+                    OutlinedTextField(
+                        value = editName,
+                        onValueChange = { editName = it.take(128); error = null },
+                        label = { Text(if (isArabic) "الاسم الظاهر" else "Display name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = editSpecialty,
+                        onValueChange = { editSpecialty = it.take(64); error = null },
+                        label = { Text(if (isArabic) "التخصص" else "Field of study") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = editUniversity,
+                        onValueChange = { editUniversity = it.take(128) },
+                        label = { Text(if (isArabic) "الجامعة" else "University") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        if (isArabic) "هذه المعلومات تظهر للطلاب في دليل المجتمع. بريدك الإلكتروني خاص."
+                        else "These details appear in the student directory. Your email remains private.",
+                        color = Color(0xFF718491),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Button(
+                        enabled = !saving && editName.isNotBlank() && editSpecialty.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            scope.launch {
+                                saving = true
+                                error = null
+                                saved = false
+                                try {
+                                    api.saveProfile(editName.trim(), editSpecialty.trim(), editUniversity.trim())
+                                    name = editName.trim()
+                                    specialty = editSpecialty.trim()
+                                    university = editUniversity.trim()
+                                    editing = false
+                                    saved = true
+                                } catch (exception: Exception) {
+                                    error = exception.message ?: if (isArabic) "تعذر حفظ الملف الشخصي." else "Could not save profile."
+                                } finally {
+                                    saving = false
+                                }
+                            }
+                        }
+                    ) {
+                        if (saving) CircularProgressIndicator()
+                        else Text(if (isArabic) "حفظ الملف" else "Save profile")
+                    }
+                    TextButton(
+                        onClick = {
+                            editName = name
+                            editSpecialty = specialty
+                            editUniversity = university
+                            editing = false
+                            error = null
+                        },
+                        enabled = !saving
+                    ) { Text(if (isArabic) "إلغاء" else "Cancel") }
                 } else {
                     Text(name.ifBlank { if (isArabic) "طالب سند" else "SANAD student" }, style = MaterialTheme.typography.titleMedium)
                     Text(email, color = Color(0xFF718491))
                     if (specialty.isNotBlank()) Text(specialty, color = Color(0xFF168B78))
-                    if (error != null) Text(error.orEmpty(), color = MaterialTheme.colorScheme.error)
+                    if (university.isNotBlank()) Text(university, color = Color(0xFF718491))
+                    TextButton(onClick = {
+                        editName = name
+                        editSpecialty = specialty
+                        editUniversity = university
+                        editing = true
+                        saved = false
+                    }) { Text(if (isArabic) "تعديل الملف الشخصي" else "Edit profile") }
                 }
+                if (saved) Text(if (isArabic) "تم حفظ التغييرات." else "Changes saved.", color = Color(0xFF168B78))
+                if (error != null) Text(error.orEmpty(), color = MaterialTheme.colorScheme.error)
             }
         }
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(20.dp)) {
@@ -80,7 +172,7 @@ fun ProfilePanel(api: AppwriteRestClient, isArabic: Boolean, onSignedOut: () -> 
             }
         }
         Button(
-            enabled = !signingOut,
+            enabled = !signingOut && !saving,
             modifier = Modifier.fillMaxWidth(),
             onClick = {
                 scope.launch {
