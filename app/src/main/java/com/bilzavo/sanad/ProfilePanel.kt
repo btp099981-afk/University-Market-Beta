@@ -87,11 +87,11 @@ fun ProfilePanel(api: AppwriteRestClient, isArabic: Boolean, onSignedOut: () -> 
                     signingOut = true
                     try {
                         api.logout()
-                        onSignedOut()
                     } catch (exception: Exception) {
-                        error = exception.message ?: "Could not sign out."
+                        error = exception.message ?: "Signed out on this device; server confirmation was unavailable."
                     } finally {
                         signingOut = false
+                        onSignedOut()
                     }
                 }
             }
