@@ -18,6 +18,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,8 +41,17 @@ private val starterQuestions = listOf(
 
 @Composable
 fun GameHub(isArabic: Boolean) {
-    var interests by remember { mutableStateOf(setOf(GameCategory.MEDICAL_TERMS, GameCategory.WORD_GAMES)) }
-    var personalize by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("sanad_play_preferences", Context.MODE_PRIVATE) }
+    var interests by remember {
+        mutableStateOf(prefs.getStringSet("interests", setOf("MEDICAL_TERMS", "WORD_GAMES"))
+            .orEmpty().mapNotNull { runCatching { GameCategory.valueOf(it) }.getOrNull() }.toSet())
+    }
+    var personalize by remember { mutableStateOf(prefs.getBoolean("personalization_enabled", true)) }
+    fun saveInterests(next: Set<GameCategory>) {
+        interests = next
+        prefs.edit().putStringSet("interests", next.map { it.name }.toSet()).apply()
+    }
     var questionIndex by remember { mutableStateOf(-1) }
     var score by remember { mutableStateOf(0) }
     var selected by remember { mutableStateOf<Int?>(null) }
@@ -54,15 +65,15 @@ fun GameHub(isArabic: Boolean) {
         Text(if (isArabic) "ماذا تحب أن تلعب؟" else "What do you enjoy?", style = MaterialTheme.typography.titleMedium)
         Text(if (isArabic) "اختر اهتماماتك أو أوقف التخصيص. يمكنك تغييرها لاحقاً." else "Choose interests or turn personalization off. You can change these anytime.", color = Color(0xFF718491), style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            FilterChip(selected = GameCategory.MEDICAL_TERMS in interests, onClick = { interests = interests.toggle(GameCategory.MEDICAL_TERMS) }, label = { Text(if (isArabic) "مصطلحات طبية" else "Medical terms") })
-            FilterChip(selected = GameCategory.WORD_GAMES in interests, onClick = { interests = interests.toggle(GameCategory.WORD_GAMES) }, label = { Text(if (isArabic) "كلمات" else "Word games") })
+            FilterChip(selected = GameCategory.MEDICAL_TERMS in interests, onClick = { saveInterests(interests.toggle(GameCategory.MEDICAL_TERMS)) }, label = { Text(if (isArabic) "مصطلحات طبية" else "Medical terms") })
+            FilterChip(selected = GameCategory.WORD_GAMES in interests, onClick = { saveInterests(interests.toggle(GameCategory.WORD_GAMES)) }, label = { Text(if (isArabic) "كلمات" else "Word games") })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            FilterChip(selected = GameCategory.MEMORY in interests, onClick = { interests = interests.toggle(GameCategory.MEMORY) }, label = { Text(if (isArabic) "ذاكرة" else "Memory") })
-            FilterChip(selected = GameCategory.LOGIC_PUZZLES in interests, onClick = { interests = interests.toggle(GameCategory.LOGIC_PUZZLES) }, label = { Text(if (isArabic) "ألغاز" else "Puzzles") })
-            FilterChip(selected = GameCategory.CASUAL in interests, onClick = { interests = interests.toggle(GameCategory.CASUAL) }, label = { Text(if (isArabic) "ترفيه" else "Casual") })
+            FilterChip(selected = GameCategory.MEMORY in interests, onClick = { saveInterests(interests.toggle(GameCategory.MEMORY)) }, label = { Text(if (isArabic) "ذاكرة" else "Memory") })
+            FilterChip(selected = GameCategory.LOGIC_PUZZLES in interests, onClick = { saveInterests(interests.toggle(GameCategory.LOGIC_PUZZLES)) }, label = { Text(if (isArabic) "ألغاز" else "Puzzles") })
+            FilterChip(selected = GameCategory.CASUAL in interests, onClick = { saveInterests(interests.toggle(GameCategory.CASUAL)) }, label = { Text(if (isArabic) "ترفيه" else "Casual") })
         }
-        OutlinedButton(onClick = { personalize = !personalize }) {
+        OutlinedButton(onClick = { personalize = !personalize; prefs.edit().putBoolean("personalization_enabled", personalize).apply() }) {
             Text(if (personalize) { if (isArabic) "إيقاف التخصيص" else "Turn personalization off" } else { if (isArabic) "تفعيل التخصيص" else "Turn personalization on" })
         }
         Text(if (isArabic) "مقترحة لك" else "Recommended for you", style = MaterialTheme.typography.titleMedium)
@@ -83,7 +94,7 @@ fun GameHub(isArabic: Boolean) {
                     Column(Modifier.weight(1f)) {
                         Text(title, style = MaterialTheme.typography.titleSmall)
                         Text(reason, color = Color(0xFF718491), style = MaterialTheme.typography.bodySmall)
-                        Text(if (isArabic) "يعمل دون إنترنت" else "Offline-ready", color = Color(0xFF168B78), style = MaterialTheme.typography.labelSmall)
+                        Text(if (item.game.id == "term-match") { if (isArabic) "متاحة دون إنترنت" else "Playable offline" } else { if (isArabic) "قيد التطوير" else "In development" }, color = if (item.game.id == "term-match") Color(0xFF168B78) else Color(0xFF718491), style = MaterialTheme.typography.labelSmall)
                     }
                     Text(if (item.game.id == "term-match") { if (isArabic) "ابدأ ←" else "Play →" } else { if (isArabic) "قريباً" else "Planned" }, color = Color(0xFF1769AA))
                 }
