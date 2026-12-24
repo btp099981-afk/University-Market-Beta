@@ -89,15 +89,24 @@ class AppwriteRestClient(context: Context) {
             .put("update(\"user:$userId\")")
             .put("delete(\"user:$userId\")")
 
-        return try {
+        val rowPath = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/profiles/rows/${encode(userId)}"
+        val rowExists = try {
+            getProfile(userId)
+            true
+        } catch (error: AppwriteApiException) {
+            if (error.statusCode == 404) false else throw error
+        }
+
+        return if (rowExists) {
+            // PUT is Appwrite's upsert endpoint; using it avoids PATCH, which
+            // HttpURLConnection does not support consistently across Android versions.
             request(
-                method = "PATCH",
-                path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/profiles/rows/${encode(userId)}",
-                body = JSONObject().put("data", data),
+                method = "PUT",
+                path = rowPath,
+                body = JSONObject().put("data", data).put("permissions", permissions),
                 authenticated = true
             ).body
-        } catch (error: AppwriteApiException) {
-            if (error.statusCode != 404) throw error
+        } else {
             request(
                 method = "POST",
                 path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/profiles/rows",
