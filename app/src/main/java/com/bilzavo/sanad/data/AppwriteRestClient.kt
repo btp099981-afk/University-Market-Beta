@@ -263,9 +263,34 @@ class AppwriteRestClient(context: Context) {
         ).body
     }
 
+    suspend fun getQuestion(questionId: String): JSONObject {
+        require(questionId.isNotBlank() && questionId.length <= 36)
+        return request(
+            method = "GET",
+            path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/questions/rows/${encode(questionId)}",
+            authenticated = true
+        ).body
+    }
+
+    suspend fun closeQuestion(questionId: String): JSONObject {
+        val userId = currentAccount().getString("$" + "id")
+        val question = getQuestion(questionId)
+        require(question.optString("author_id") == userId) {
+            "Only the request owner can close this request."
+        }
+        return request(
+            method = "PUT",
+            path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/questions/rows/${encode(questionId)}",
+            body = JSONObject().put("data", JSONObject().put("status", "closed")),
+            authenticated = true
+        ).body
+    }
+
     suspend fun createAnswer(questionId: String, body: String): JSONObject {
         require(questionId.isNotBlank() && questionId.length <= 36)
         require(body.isNotBlank() && body.length <= 5_000)
+        val question = getQuestion(questionId)
+        require(question.optString("status", "open") == "open") { "This request is closed." }
         val account = currentAccount()
         val userId = account.getString("$" + "id")
         val profile = getProfile(userId)
@@ -321,6 +346,7 @@ class AppwriteRestClient(context: Context) {
             .put("subject", subject.trim())
             .put("body", body.trim())
             .put("created_at", createdAt)
+            .put("status", "open")
 
         val permissions = org.json.JSONArray()
             .put("read(\"any\")")
