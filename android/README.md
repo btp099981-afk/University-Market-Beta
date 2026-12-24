@@ -4,7 +4,7 @@ Native Android application built with Kotlin and Jetpack Compose. This is not a 
 
 - Application ID: `com.bilzavo.sanad`
 - Min SDK: 24
-- Compile SDK: Android 37.2
+- Compile SDK: Android 36
 - Target SDK: 36
 - Initial version: 0.1.0
 - UI: Arabic RTL / English LTR
