@@ -32,7 +32,7 @@ class AppwriteRestClient(context: Context) {
             method = "POST",
             path = "/account",
             body = JSONObject()
-                .put("userId", "unique")
+                .put("userId", "unique()")
                 .put("name", name.trim())
                 .put("email", email.trim())
                 .put("password", password)
