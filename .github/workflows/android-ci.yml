@@ -8,7 +8,7 @@ on:
 
 concurrency:
   group: sanad-android-pr-${{ github.event.pull_request.number || github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
