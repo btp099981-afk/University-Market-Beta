@@ -68,6 +68,12 @@ fun GameHub(isArabic: Boolean) {
     var questionIndex by remember { mutableStateOf(-1) }
     var score by remember { mutableStateOf(0) }
     var selected by remember { mutableStateOf<Int?>(null) }
+    var memoryActive by remember { mutableStateOf(false) }
+    var memoryCards by remember { mutableStateOf(listOf("heart", "lung", "kidney", "heart", "lung", "kidney").shuffled()) }
+    var memoryFirst by remember { mutableStateOf<Int?>(null) }
+    var memorySecond by remember { mutableStateOf<Int?>(null) }
+    var memoryMatched by remember { mutableStateOf(setOf<String>()) }
+    var memoryMoves by remember { mutableStateOf(0) }
     val recommended = GameCatalog.recommend(PlayPreferences(interests = interests, personalizationEnabled = personalize))
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -103,18 +109,69 @@ fun GameHub(isArabic: Boolean) {
                 else -> if (isArabic) "قد يعجبك اكتشافه" else "Something new to discover"
             }
             Card(colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, Color(0xFFE3EAED)), shape = RoundedCornerShape(16.dp)) {
-                Row(Modifier.fillMaxWidth().clickable { if (item.game.id == "term-match") { questionIndex = 0; score = 0; selected = null } }.padding(15.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(Modifier.fillMaxWidth().clickable { if (item.game.id == "term-match") { questionIndex = 0; score = 0; selected = null }
+                    else if (item.game.id == "memory-pairs") { memoryActive = true; memoryCards = listOf("heart", "lung", "kidney", "heart", "lung", "kidney").shuffled(); memoryFirst = null; memorySecond = null; memoryMatched = emptySet(); memoryMoves = 0 } }.padding(15.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
                         Text(title, style = MaterialTheme.typography.titleSmall)
                         Text(reason, color = Color(0xFF718491), style = MaterialTheme.typography.bodySmall)
                         Text(if (item.game.id == "term-match") { if (isArabic) "متاحة دون إنترنت" else "Playable offline" } else { if (isArabic) "قيد التطوير" else "In development" }, color = if (item.game.id == "term-match") Color(0xFF168B78) else Color(0xFF718491), style = MaterialTheme.typography.labelSmall)
                     }
-                    Text(if (item.game.id == "term-match") { if (isArabic) "ابدأ ←" else "Play →" } else { if (isArabic) "قريباً" else "Planned" }, color = Color(0xFF1769AA))
+                    Text(if (item.game.id == "term-match" || item.game.id == "memory-pairs") { if (isArabic) "ابدأ ←" else "Play →" } else { if (isArabic) "قريباً" else "Planned" }, color = Color(0xFF1769AA))
                 }
             }
         }
         Text(if (isArabic) "الألعاب الأخرى ستضاف بعد اختبار كل لعبة." else "More games will appear after each one is built and tested.", color = Color(0xFF718491), style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.padding(bottom = 6.dp))
+    }
+
+    if (memoryActive) {
+        AlertDialog(
+            onDismissRequest = { memoryActive = false },
+            title = { Text(if (isArabic) "لعبة الذاكرة" else "Memory Pairs") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (isArabic) "اعثر على الأزواج المتطابقة. المحاولات: $memoryMoves" else "Find the matching pairs. Moves: $memoryMoves")
+                    listOf(0, 1, 2).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            (row * 2 until row * 2 + 2).forEach { index ->
+                                val value = memoryCards[index]
+                                val visible = index == memoryFirst || index == memorySecond || value in memoryMatched
+                                val label = if (!visible) "?" else when (value) {
+                                    "heart" -> if (isArabic) "قلب" else "Heart"
+                                    "lung" -> if (isArabic) "رئة" else "Lung"
+                                    else -> if (isArabic) "كلية" else "Kidney"
+                                }
+                                OutlinedButton(
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        if (value !in memoryMatched && index != memoryFirst && index != memorySecond) {
+                                            if (memorySecond != null) { memoryFirst = null; memorySecond = null }
+                                            if (memoryFirst == null) memoryFirst = index
+                                            else {
+                                                memorySecond = index
+                                                memoryMoves++
+                                                if (memoryCards[memoryFirst!!] == value) memoryMatched = memoryMatched + value
+                                            }
+                                        }
+                                    },
+                                    enabled = !visible
+                                ) { Text(label) }
+                            }
+                        }
+                    }
+                    if (memoryMatched.size == 3) {
+                        Text(if (isArabic) "أحسنت! أكملت اللعبة في $memoryMoves محاولات." else "Well done! Completed in $memoryMoves moves.")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    memoryCards = listOf("heart", "lung", "kidney", "heart", "lung", "kidney").shuffled()
+                    memoryFirst = null; memorySecond = null; memoryMatched = emptySet(); memoryMoves = 0
+                }) { Text(if (isArabic) "إعادة اللعب" else "Restart") }
+            },
+            dismissButton = { TextButton(onClick = { memoryActive = false }) { Text(if (isArabic) "إغلاق" else "Close") } }
+        )
     }
 
     if (questionIndex >= 0) {
