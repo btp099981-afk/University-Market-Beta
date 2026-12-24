@@ -133,14 +133,14 @@ class AppwriteRestClient(context: Context) {
             setRequestProperty("Accept", "application/json")
             setRequestProperty("X-Appwrite-Project", AppwriteConfig.PROJECT_ID)
             setRequestProperty("X-Appwrite-Response-Format", "2.8.0")
-            if (body != null) {
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json")
-                outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-            }
             if (authenticated) {
                 val cookie = sessions.read() ?: throw IllegalStateException("Sign in is required.")
                 setRequestProperty("Cookie", cookie)
+            }
+            if (body != null) {
+                setRequestProperty("Content-Type", "application/json")
+                doOutput = true
+                outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             }
         }
 
