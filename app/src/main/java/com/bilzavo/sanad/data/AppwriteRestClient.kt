@@ -220,6 +220,26 @@ class AppwriteRestClient(context: Context) {
         ).body
     }
 
+    suspend fun markMessageRead(messageId: String): JSONObject {
+        require(messageId.isNotBlank() && messageId.length <= 36)
+        val currentId = currentAccount().getString("$" + "id")
+        val path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/messages/rows/${encode(messageId)}"
+        val message = request(method = "GET", path = path, authenticated = true).body
+        require(message.optString("receiver_id") == currentId) {
+            "Only the message recipient can mark it as read."
+        }
+        if (message.optBoolean("is_read")) return message
+        val permissions = message.optJSONArray("$" + "permissions") ?: org.json.JSONArray()
+        return request(
+            method = "PUT",
+            path = path,
+            body = JSONObject()
+                .put("data", JSONObject().put("is_read", true))
+                .put("permissions", permissions),
+            authenticated = true
+        ).body
+    }
+
     suspend fun listQuestions(limit: Int = 25): JSONObject {
         require(limit in 1..100)
         val newestFirst = JSONObject()
