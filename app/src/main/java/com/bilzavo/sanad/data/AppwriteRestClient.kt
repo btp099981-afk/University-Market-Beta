@@ -127,6 +127,99 @@ class AppwriteRestClient(context: Context) {
         }
     }
 
+    suspend fun listProfiles(limit: Int = 50): JSONObject {
+        require(limit in 1..100)
+        val limitQuery = URLEncoder.encode(
+            JSONObject().put("method", "limit").put("values", org.json.JSONArray().put(limit)).toString(),
+            "UTF-8"
+        )
+        return request(
+            method = "GET",
+            path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/profiles/rows?queries%5B%5D=$limitQuery&total=false",
+            authenticated = true
+        ).body
+    }
+
+    suspend fun listMessagesWith(otherUserId: String, limit: Int = 50): List<JSONObject> {
+        require(otherUserId.isNotBlank() && otherUserId.length <= 36)
+        require(limit in 1..100)
+        val currentId = currentAccount().getString("$" + "id")
+        require(currentId != otherUserId) { "You cannot open a conversation with yourself." }
+
+        suspend fun loadDirection(senderId: String, receiverId: String): List<JSONObject> {
+            fun query(attribute: String, value: String): String = URLEncoder.encode(
+                JSONObject()
+                    .put("method", "equal")
+                    .put("attribute", attribute)
+                    .put("values", org.json.JSONArray().put(value))
+                    .toString(),
+                "UTF-8"
+            )
+            val order = URLEncoder.encode(
+                JSONObject().put("method", "orderAsc").put("attribute", "created_at").toString(),
+                "UTF-8"
+            )
+            val cap = URLEncoder.encode(
+                JSONObject().put("method", "limit").put("values", org.json.JSONArray().put(limit)).toString(),
+                "UTF-8"
+            )
+            val response = request(
+                method = "GET",
+                path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/messages/rows?queries%5B%5D=${query("sender_id", senderId)}&queries%5B%5D=${query("receiver_id", receiverId)}&queries%5B%5D=$order&queries%5B%5D=$cap&total=false",
+                authenticated = true
+            ).body
+            val rows = response.optJSONArray("rows") ?: return emptyList()
+            return buildList {
+                for (index in 0 until rows.length()) rows.optJSONObject(index)?.let(::add)
+            }
+        }
+
+        val sent = loadDirection(currentId, otherUserId)
+        val received = loadDirection(otherUserId, currentId)
+        return (sent + received)
+            .distinctBy { it.optString("$" + "id") }
+            .sortedBy { it.optString("created_at") }
+    }
+
+    suspend fun sendMessage(receiverId: String, body: String): JSONObject {
+        require(receiverId.isNotBlank() && receiverId.length <= 36)
+        require(body.isNotBlank() && body.length <= 5_000)
+        val account = currentAccount()
+        val senderId = account.getString("$" + "id")
+        require(senderId != receiverId) { "You cannot send a message to yourself." }
+        val senderProfile = getProfile(senderId)
+        getProfile(receiverId)
+        val senderName = senderProfile.optString("name").ifBlank { account.optString("name") }
+        require(senderName.isNotBlank()) { "Complete your student profile before messaging." }
+
+        val createdAt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }.format(Date())
+        val data = JSONObject()
+            .put("sender_id", senderId)
+            .put("receiver_id", receiverId)
+            .put("sender_name", senderName)
+            .put("body", body.trim())
+            .put("created_at", createdAt)
+            .put("is_read", false)
+        val permissions = org.json.JSONArray()
+            .put("read(\"user:$senderId\")")
+            .put("read(\"user:$receiverId\")")
+            .put("update(\"user:$receiverId\")")
+            .put("delete(\"user:$senderId\")")
+            .put("delete(\"user:$receiverId\")")
+
+        return request(
+            method = "POST",
+            path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/messages/rows",
+            body = JSONObject()
+                .put("rowId", "unique")
+                .put("data", data)
+                .put("permissions", permissions),
+            authenticated = true
+        ).body
+    }
+
     suspend fun listQuestions(limit: Int = 25): JSONObject {
         require(limit in 1..100)
         val newestFirst = JSONObject()
