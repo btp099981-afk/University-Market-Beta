@@ -128,10 +128,14 @@ class AppwriteRestClient(context: Context) {
         val newestFirst = JSONObject()
             .put("method", "orderDesc")
             .put("attribute", "created_at")
-        val query = URLEncoder.encode(newestFirst.toString(), "UTF-8")
+        val orderQuery = URLEncoder.encode(newestFirst.toString(), "UTF-8")
+        val limitQuery = URLEncoder.encode(
+            JSONObject().put("method", "limit").put("values", org.json.JSONArray().put(limit)).toString(),
+            "UTF-8"
+        )
         return request(
             method = "GET",
-            path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/questions/rows?queries%5B%5D=$query&limit=$limit&total=false",
+            path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/questions/rows?queries%5B%5D=$orderQuery&queries%5B%5D=$limitQuery&total=false",
             authenticated = true
         ).body
     }
