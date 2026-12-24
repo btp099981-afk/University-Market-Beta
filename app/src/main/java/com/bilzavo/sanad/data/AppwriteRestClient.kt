@@ -144,6 +144,66 @@ class AppwriteRestClient(context: Context) {
         ).body
     }
 
+    suspend fun listAnswers(questionId: String, limit: Int = 20): JSONObject {
+        require(questionId.isNotBlank() && questionId.length <= 36)
+        require(limit in 1..100)
+        val filter = URLEncoder.encode(
+            JSONObject()
+                .put("method", "equal")
+                .put("attribute", "question_id")
+                .put("values", org.json.JSONArray().put(questionId))
+                .toString(),
+            "UTF-8"
+        )
+        val newestFirst = URLEncoder.encode(
+            JSONObject().put("method", "orderDesc").put("attribute", "created_at").toString(),
+            "UTF-8"
+        )
+        val limitQuery = URLEncoder.encode(
+            JSONObject().put("method", "limit").put("values", org.json.JSONArray().put(limit)).toString(),
+            "UTF-8"
+        )
+        return request(
+            method = "GET",
+            path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/answers/rows?queries%5B%5D=$filter&queries%5B%5D=$newestFirst&queries%5B%5D=$limitQuery&total=false",
+            authenticated = true
+        ).body
+    }
+
+    suspend fun createAnswer(questionId: String, body: String): JSONObject {
+        require(questionId.isNotBlank() && questionId.length <= 36)
+        require(body.isNotBlank() && body.length <= 5_000)
+        val account = currentAccount()
+        val userId = account.getString("$" + "id")
+        val profile = getProfile(userId)
+        val authorName = profile.optString("name").ifBlank { account.optString("name") }
+        require(authorName.isNotBlank()) { "Complete your student profile before answering." }
+
+        val createdAt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }.format(Date())
+        val data = JSONObject()
+            .put("question_id", questionId)
+            .put("author_id", userId)
+            .put("author_name", authorName)
+            .put("body", body.trim())
+            .put("created_at", createdAt)
+        val permissions = org.json.JSONArray()
+            .put("read(\"any\")")
+            .put("update(\"user:$userId\")")
+            .put("delete(\"user:$userId\")")
+
+        return request(
+            method = "POST",
+            path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/answers/rows",
+            body = JSONObject()
+                .put("rowId", "unique")
+                .put("data", data)
+                .put("permissions", permissions),
+            authenticated = true
+        ).body
+    }
+
     suspend fun createQuestion(subject: String, body: String): JSONObject {
         require(subject.isNotBlank() && subject.length <= 80)
         require(body.isNotBlank() && body.length <= 5_000)
