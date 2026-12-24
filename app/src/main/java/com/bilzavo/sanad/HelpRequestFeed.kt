@@ -28,12 +28,12 @@ private data class HelpRequestItem(
 )
 
 @Composable
-fun HelpRequestFeed(api: AppwriteRestClient, isArabic: Boolean, limit: Int = 10) {
+fun HelpRequestFeed(api: AppwriteRestClient, isArabic: Boolean, limit: Int = 10, refreshKey: Int = 0) {
     var items by remember { mutableStateOf<List<HelpRequestItem>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf(false) }
 
-    LaunchedEffect(api, limit) {
+    LaunchedEffect(api, limit, refreshKey) {
         loading = true
         error = false
         try {
