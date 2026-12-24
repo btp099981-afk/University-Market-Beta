@@ -58,6 +58,12 @@ fun HelpRequestDialog(
                         if (isArabic) "اكتب عنواناً واضحاً وما الذي تحتاج إلى فهمه."
                         else "Describe clearly what you need help understanding."
                     )
+                    Text(
+                        if (isArabic) "للتعلّم وتبادل الخبرة فقط، وليس للطوارئ أو التشخيص. لا تذكر أسماء المرضى أو أي بيانات تكشف هويتهم."
+                        else "For peer learning only, not emergencies or diagnosis. Never include patient names or identifying details.",
+                        color = androidx.compose.ui.graphics.Color(0xFF9B6A32),
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                    )
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(
                         value = subject,
