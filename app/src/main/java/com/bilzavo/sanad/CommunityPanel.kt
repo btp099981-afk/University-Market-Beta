@@ -177,6 +177,11 @@ private fun PrivateMessageDialog(
                     color = Color(0xFF718491),
                     style = MaterialTheme.typography.labelSmall
                 )
+                Text(
+                    if (isArabic) "لا ترسل بيانات مرضى أو معلومات شخصية حساسة." else "Do not send patient-identifying or sensitive personal information.",
+                    color = Color(0xFF9B6A32),
+                    style = MaterialTheme.typography.bodySmall
+                )
                 if (loading) CircularProgressIndicator()
                 else if (messages.isEmpty()) Text(if (isArabic) "ابدأ المحادثة برسالة محترمة." else "Start the conversation with a respectful message.", color = Color(0xFF718491))
                 else messages.forEach { message ->
