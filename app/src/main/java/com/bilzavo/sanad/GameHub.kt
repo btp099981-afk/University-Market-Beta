@@ -1,0 +1,127 @@
+package com.bilzavo.sanad
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.bilzavo.sanad.games.GameCategory
+import com.bilzavo.sanad.games.GameCatalog
+import com.bilzavo.sanad.games.PlayPreferences
+
+private data class TermQuestion(val prompt: String, val options: List<String>, val answer: Int, val explanation: String)
+private val starterQuestions = listOf(
+    TermQuestion("What does bradycardia mean?", listOf("Fast heart rate", "Slow heart rate", "High blood pressure"), 1, "Bradycardia means a slower-than-expected heart rate."),
+    TermQuestion("Which term means difficulty breathing?", listOf("Dyspnea", "Dysphagia", "Diplopia"), 0, "Dyspnea means difficult or uncomfortable breathing."),
+    TermQuestion("What is the medical term for low blood sugar?", listOf("Hyperglycemia", "Hypoglycemia", "Hypertension"), 1, "Hypoglycemia means blood glucose lower than normal.")
+)
+
+@Composable
+fun GameHub(isArabic: Boolean) {
+    var interests by remember { mutableStateOf(setOf(GameCategory.MEDICAL_TERMS, GameCategory.WORD_GAMES)) }
+    var personalize by remember { mutableStateOf(true) }
+    var questionIndex by remember { mutableStateOf(-1) }
+    var score by remember { mutableStateOf(0) }
+    var selected by remember { mutableStateOf<Int?>(null) }
+    val recommended = GameCatalog.recommend(PlayPreferences(interests = interests, personalizationEnabled = personalize))
+
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().background(Color(0xFF102F45), RoundedCornerShape(22.dp)).padding(20.dp)) {
+            Text(if (isArabic) "استراحة تستحقها 🎮" else "A break worth taking 🎮", color = Color.White, style = MaterialTheme.typography.headlineSmall)
+            Text(if (isArabic) "ألعاب قصيرة للتعلّم والتسلية." else "Short games for learning and fun.", color = Color(0xFFE1EEF2), modifier = Modifier.padding(top = 8.dp))
+        }
+        Text(if (isArabic) "ماذا تحب أن تلعب؟" else "What do you enjoy?", style = MaterialTheme.typography.titleMedium)
+        Text(if (isArabic) "اختر اهتماماتك أو أوقف التخصيص. يمكنك تغييرها لاحقاً." else "Choose interests or turn personalization off. You can change these anytime.", color = Color(0xFF718491), style = MaterialTheme.typography.bodySmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            FilterChip(selected = GameCategory.MEDICAL_TERMS in interests, onClick = { interests = interests.toggle(GameCategory.MEDICAL_TERMS) }, label = { Text(if (isArabic) "مصطلحات طبية" else "Medical terms") })
+            FilterChip(selected = GameCategory.WORD_GAMES in interests, onClick = { interests = interests.toggle(GameCategory.WORD_GAMES) }, label = { Text(if (isArabic) "كلمات" else "Word games") })
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            FilterChip(selected = GameCategory.MEMORY in interests, onClick = { interests = interests.toggle(GameCategory.MEMORY) }, label = { Text(if (isArabic) "ذاكرة" else "Memory") })
+            FilterChip(selected = GameCategory.LOGIC_PUZZLES in interests, onClick = { interests = interests.toggle(GameCategory.LOGIC_PUZZLES) }, label = { Text(if (isArabic) "ألغاز" else "Puzzles") })
+            FilterChip(selected = GameCategory.CASUAL in interests, onClick = { interests = interests.toggle(GameCategory.CASUAL) }, label = { Text(if (isArabic) "ترفيه" else "Casual") })
+        }
+        OutlinedButton(onClick = { personalize = !personalize }) {
+            Text(if (personalize) { if (isArabic) "إيقاف التخصيص" else "Turn personalization off" } else { if (isArabic) "تفعيل التخصيص" else "Turn personalization on" })
+        }
+        Text(if (isArabic) "مقترحة لك" else "Recommended for you", style = MaterialTheme.typography.titleMedium)
+        recommended.forEach { item ->
+            val title = when (item.game.id) {
+                "term-match" -> if (isArabic) "تحدي المصطلحات الطبية" else "Medical Term Match"
+                "word-sprint" -> if (isArabic) "سباق الكلمات الطبية" else "Medical Word Sprint"
+                "memory-pairs" -> if (isArabic) "لعبة الذاكرة" else "Memory Pairs"
+                else -> if (isArabic) "استراحة ألغاز منطقية" else "Logic Break"
+            }
+            val reason = when (item.reasonKey) {
+                "reason_selected_interest" -> if (isArabic) "لأنك اخترت هذا النوع" else "Because you selected this interest"
+                "reason_explore" -> if (isArabic) "اكتشف شيئاً جديداً" else "Explore something new"
+                else -> if (isArabic) "قد يعجبك اكتشافه" else "Something new to discover"
+            }
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, Color(0xFFE3EAED)), shape = RoundedCornerShape(16.dp)) {
+                Row(Modifier.fillMaxWidth().clickable { if (item.game.id == "term-match") { questionIndex = 0; score = 0; selected = null } }.padding(15.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text(title, style = MaterialTheme.typography.titleSmall)
+                        Text(reason, color = Color(0xFF718491), style = MaterialTheme.typography.bodySmall)
+                        Text(if (isArabic) "يعمل دون إنترنت" else "Offline-ready", color = Color(0xFF168B78), style = MaterialTheme.typography.labelSmall)
+                    }
+                    Text(if (item.game.id == "term-match") { if (isArabic) "ابدأ ←" else "Play →" } else { if (isArabic) "قريباً" else "Planned" }, color = Color(0xFF1769AA))
+                }
+            }
+        }
+        Text(if (isArabic) "الألعاب الأخرى ستضاف بعد اختبار كل لعبة." else "More games will appear after each one is built and tested.", color = Color(0xFF718491), style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.padding(bottom = 6.dp))
+    }
+
+    if (questionIndex >= 0) {
+        val question = starterQuestions[questionIndex]
+        AlertDialog(
+            onDismissRequest = { questionIndex = -1 },
+            title = { Text(if (isArabic) "تحدي المصطلحات · ${questionIndex + 1}/3" else "Term Match · ${questionIndex + 1}/3") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(question.prompt)
+                    question.options.forEachIndexed { index, option ->
+                        OutlinedButton(onClick = { if (selected == null) { selected = index; if (index == question.answer) score++ } }, enabled = selected == null) { Text(option) }
+                    }
+                    if (selected != null) {
+                        Text(if (selected == question.answer) { if (isArabic) "إجابة صحيحة!" else "Correct!" } else { if (isArabic) "ليست الإجابة الصحيحة." else "Not quite." })
+                        Text(question.explanation, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (selected == null) questionIndex = -1
+                    else if (questionIndex == starterQuestions.lastIndex) questionIndex = -2
+                    else { questionIndex++; selected = null }
+                }) { Text(if (selected == null) { if (isArabic) "إنهاء" else "Exit" } else if (questionIndex == starterQuestions.lastIndex) { if (isArabic) "النتيجة" else "Results" } else { if (isArabic) "التالي" else "Next" }) }
+            }
+        )
+    } else if (questionIndex == -2) {
+        AlertDialog(onDismissRequest = { questionIndex = -1 }, title = { Text(if (isArabic) "أحسنت!" else "Nice work!") }, text = { Text(if (isArabic) "نتيجتك: ${score} من 3" else "Your score: ${score} / 3") }, confirmButton = { TextButton(onClick = { questionIndex = -1 }) { Text(if (isArabic) "إغلاق" else "Close") } })
+    }
+}
+
+private fun Set<GameCategory>.toggle(category: GameCategory): Set<GameCategory> =
+    if (category in this) this - category else this + category
