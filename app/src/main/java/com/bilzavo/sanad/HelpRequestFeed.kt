@@ -35,9 +35,11 @@ import kotlinx.coroutines.launch
 private data class HelpRequestItem(
     val id: String,
     val author: String,
+    val authorId: String,
     val specialty: String,
     val subject: String,
-    val body: String
+    val body: String,
+    val status: String
 )
 
 private data class HelpAnswerItem(
@@ -66,9 +68,11 @@ fun HelpRequestFeed(api: AppwriteRestClient, isArabic: Boolean, limit: Int = 10,
                             HelpRequestItem(
                                 id = row.optString("$" + "id"),
                                 author = row.optString("author_name"),
+                                authorId = row.optString("author_id"),
                                 specialty = row.optString("specialty"),
                                 subject = row.optString("subject"),
-                                body = row.optString("body")
+                                body = row.optString("body"),
+                                status = row.optString("status", "open")
                             )
                         )
                     }
@@ -103,6 +107,12 @@ fun HelpRequestFeed(api: AppwriteRestClient, isArabic: Boolean, limit: Int = 10,
                             style = MaterialTheme.typography.labelSmall,
                             color = Color(0xFF718491)
                         )
+                        Text(
+                            if (item.status == "open") { if (isArabic) "مفتوح" else "Open" }
+                            else { if (isArabic) "مغلق" else "Closed" },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (item.status == "open") Color(0xFF168B78) else Color(0xFF718491)
+                        )
                         Text(if (isArabic) "افتح الطلب وأضف إجابة" else "Open request and add an answer", style = MaterialTheme.typography.labelSmall, color = Color(0xFF1769AA))
                     }
                 }
@@ -111,7 +121,17 @@ fun HelpRequestFeed(api: AppwriteRestClient, isArabic: Boolean, limit: Int = 10,
     }
 
     selectedItem?.let { item ->
-        HelpRequestDetailDialog(api, item, isArabic) { selectedItem = null }
+        HelpRequestDetailDialog(
+            api = api,
+            question = item,
+            isArabic = isArabic,
+            onStatusChanged = { status ->
+                val updated = item.copy(status = status)
+                selectedItem = updated
+                items = items.map { if (it.id == updated.id) updated else it }
+            },
+            onDismiss = { selectedItem = null }
+        )
     }
 }
 
@@ -120,6 +140,7 @@ private fun HelpRequestDetailDialog(
     api: AppwriteRestClient,
     question: HelpRequestItem,
     isArabic: Boolean,
+    onStatusChanged: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var answers by remember(question.id) { mutableStateOf<List<HelpAnswerItem>>(emptyList()) }
@@ -128,6 +149,9 @@ private fun HelpRequestDetailDialog(
     var posting by remember(question.id) { mutableStateOf(false) }
     var error by remember(question.id) { mutableStateOf<String?>(null) }
     var sent by remember(question.id) { mutableStateOf(false) }
+    var requestStatus by remember(question.id) { mutableStateOf(question.status) }
+    var currentUserId by remember(question.id) { mutableStateOf("") }
+    var closing by remember(question.id) { mutableStateOf(false) }
     var refreshKey by remember(question.id) { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -135,6 +159,8 @@ private fun HelpRequestDetailDialog(
     LaunchedEffect(question.id, refreshKey) {
         loading = true
         try {
+            currentUserId = api.currentAccount().optString("$" + "id")
+            requestStatus = api.getQuestion(question.id).optString("status", question.status)
             val response = api.listAnswers(question.id, 20)
             val rows = response.optJSONArray("rows")
             answers = buildList {
@@ -159,6 +185,33 @@ private fun HelpRequestDetailDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(question.body, color = Color(0xFF425C6B))
+                Text(
+                    if (requestStatus == "open") { if (isArabic) "الحالة: مفتوح" else "Status: Open" }
+                    else { if (isArabic) "الحالة: مغلق" else "Status: Closed" },
+                    color = if (requestStatus == "open") Color(0xFF168B78) else Color(0xFF718491),
+                    style = MaterialTheme.typography.labelMedium
+                )
+                if (question.authorId == currentUserId && requestStatus == "open") {
+                    TextButton(
+                        enabled = !closing,
+                        onClick = {
+                            scope.launch {
+                                closing = true
+                                try {
+                                    api.closeQuestion(question.id)
+                                    requestStatus = "closed"
+                                    onStatusChanged("closed")
+                                } catch (exception: Exception) {
+                                    error = exception.message ?: if (isArabic) "تعذر إغلاق الطلب." else "Could not close request."
+                                } finally {
+                                    closing = false
+                                }
+                            }
+                        }
+                    ) {
+                        Text(if (isArabic) "إغلاق الطلب" else "Close request")
+                    }
+                }
                 Text(
                     listOf(question.author, question.specialty).filter { it.isNotBlank() }.joinToString(" · "),
                     style = MaterialTheme.typography.labelSmall,
@@ -198,6 +251,7 @@ private fun HelpRequestDetailDialog(
                     }
                 }
                 OutlinedTextField(
+                    enabled = requestStatus == "open",
                     value = answerText,
                     onValueChange = { answerText = it; sent = false; error = null },
                     label = { Text(if (isArabic) "اكتب إجابتك أو مساعدتك" else "Write your answer") },
@@ -211,7 +265,7 @@ private fun HelpRequestDetailDialog(
         },
         confirmButton = {
             Button(
-                enabled = !posting && answerText.isNotBlank() && answerText.length <= 5_000,
+                enabled = requestStatus == "open" && !posting && answerText.isNotBlank() && answerText.length <= 5_000,
                 onClick = {
                     scope.launch {
                         posting = true
