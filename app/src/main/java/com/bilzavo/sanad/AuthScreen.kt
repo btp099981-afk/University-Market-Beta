@@ -148,13 +148,10 @@ fun AuthScreen(api: AppwriteRestClient, onAuthenticated: () -> Unit) {
                                     api.register(name.trim(), email.trim(), password)
                                     try {
                                         api.saveProfile(name.trim(), specialty.trim(), university.trim().takeIf { it.isNotBlank() })
-                                    } catch (profileError: Exception) {
-                                        registerMode = false
-                                        error = if (isArabic) {
-                                            "تم إنشاء الحساب، لكن تعذر حفظ الملف الشخصي. سجّل الدخول وحاول إكماله لاحقاً."
-                                        } else {
-                                            "Your account was created, but the profile could not be saved. Sign in and complete it later."
-                                        }
+                                    } catch (_: Exception) {
+                                        // Keep the newly created session. The profile screen will reopen
+                                        // profile setup instead of asking the user to register a second time.
+                                        onAuthenticated()
                                         return@launch
                                     }
                                 } else {
