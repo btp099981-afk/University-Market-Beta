@@ -8,7 +8,7 @@ Android is the first native release target. The existing web prototype is a comp
 - Kotlin
 - Jetpack Compose + Material 3
 - Navigation Compose
-- Appwrite Android/Kotlin SDK for Auth and permitted data operations
+- Appwrite REST API for Auth and permitted data operations; persist session cookies encrypted with Android Keystore, and never ship server API keys
 - DataStore for non-sensitive preferences (locale, theme)
 - Room only for explicitly approved offline public cache/drafts
 - Android Sharesheet for sharing public request/profile/group URLs
