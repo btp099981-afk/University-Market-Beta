@@ -1,29 +1,45 @@
 package com.bilzavo.sanad
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.bilzavo.sanad.data.AppwriteRestClient
+import kotlinx.coroutines.launch
 
 private data class HelpRequestItem(
+    val id: String,
     val author: String,
     val specialty: String,
     val subject: String,
+    val body: String
+)
+
+private data class HelpAnswerItem(
+    val author: String,
     val body: String
 )
 
@@ -32,6 +48,7 @@ fun HelpRequestFeed(api: AppwriteRestClient, isArabic: Boolean, limit: Int = 10,
     var items by remember { mutableStateOf<List<HelpRequestItem>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf(false) }
+    var selectedItem by remember { mutableStateOf<HelpRequestItem?>(null) }
 
     LaunchedEffect(api, limit, refreshKey) {
         loading = true
@@ -45,6 +62,7 @@ fun HelpRequestFeed(api: AppwriteRestClient, isArabic: Boolean, limit: Int = 10,
                         val row = rows.optJSONObject(index) ?: continue
                         add(
                             HelpRequestItem(
+                                id = row.optString("$" + "id"),
                                 author = row.optString("author_name"),
                                 specialty = row.optString("specialty"),
                                 subject = row.optString("subject"),
@@ -71,7 +89,7 @@ fun HelpRequestFeed(api: AppwriteRestClient, isArabic: Boolean, limit: Int = 10,
             items.isEmpty() -> Text(if (isArabic) "لا توجد طلبات بعد. كن أول من يطلب المساعدة." else "No requests yet. Be the first to ask for help.", color = Color(0xFF718491))
             else -> items.forEach { item ->
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().clickable { selectedItem = item },
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     shape = RoundedCornerShape(18.dp)
                 ) {
@@ -83,9 +101,120 @@ fun HelpRequestFeed(api: AppwriteRestClient, isArabic: Boolean, limit: Int = 10,
                             style = MaterialTheme.typography.labelSmall,
                             color = Color(0xFF718491)
                         )
+                        Text(if (isArabic) "افتح الطلب وأضف إجابة" else "Open request and add an answer", style = MaterialTheme.typography.labelSmall, color = Color(0xFF1769AA))
                     }
                 }
             }
         }
     }
+
+    selectedItem?.let { item ->
+        HelpRequestDetailDialog(api, item, isArabic) { selectedItem = null }
+    }
+}
+
+@Composable
+private fun HelpRequestDetailDialog(
+    api: AppwriteRestClient,
+    question: HelpRequestItem,
+    isArabic: Boolean,
+    onDismiss: () -> Unit
+) {
+    var answers by remember(question.id) { mutableStateOf<List<HelpAnswerItem>>(emptyList()) }
+    var answerText by remember(question.id) { mutableStateOf("") }
+    var loading by remember(question.id) { mutableStateOf(true) }
+    var posting by remember(question.id) { mutableStateOf(false) }
+    var error by remember(question.id) { mutableStateOf<String?>(null) }
+    var sent by remember(question.id) { mutableStateOf(false) }
+    var refreshKey by remember(question.id) { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(question.id, refreshKey) {
+        loading = true
+        try {
+            val response = api.listAnswers(question.id, 20)
+            val rows = response.optJSONArray("rows")
+            answers = buildList {
+                if (rows != null) {
+                    for (index in 0 until rows.length()) {
+                        val row = rows.optJSONObject(index) ?: continue
+                        add(HelpAnswerItem(row.optString("author_name"), row.optString("body")))
+                    }
+                }
+            }
+            error = null
+        } catch (exception: Exception) {
+            error = exception.message ?: if (isArabic) "تعذر تحميل الإجابات." else "Could not load answers."
+        } finally {
+            loading = false
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = { if (!posting) onDismiss() },
+        title = { Text(question.subject) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(question.body, color = Color(0xFF425C6B))
+                Text(
+                    listOf(question.author, question.specialty).filter { it.isNotBlank() }.joinToString(" · "),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFF718491)
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(if (isArabic) "الإجابات" else "Answers", style = MaterialTheme.typography.titleSmall)
+                if (loading) {
+                    CircularProgressIndicator()
+                } else if (answers.isEmpty()) {
+                    Text(if (isArabic) "لا توجد إجابات بعد. كن أول من يساعد." else "No answers yet. Be the first to help.", color = Color(0xFF718491))
+                } else {
+                    answers.take(3).forEach { answer ->
+                        Column {
+                            Text(answer.author, style = MaterialTheme.typography.labelMedium, color = Color(0xFF168B78))
+                            Text(answer.body, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = answerText,
+                    onValueChange = { answerText = it; sent = false; error = null },
+                    label = { Text(if (isArabic) "اكتب إجابتك أو مساعدتك" else "Write your answer") },
+                    minLines = 2,
+                    maxLines = 4,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (sent) Text(if (isArabic) "تم إرسال إجابتك." else "Your answer was sent.", color = Color(0xFF168B78))
+                if (error != null) Text(error.orEmpty(), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = !posting && answerText.isNotBlank() && answerText.length <= 5_000,
+                onClick = {
+                    scope.launch {
+                        posting = true
+                        error = null
+                        try {
+                            api.createAnswer(question.id, answerText)
+                            answerText = ""
+                            sent = true
+                            refreshKey++
+                        } catch (exception: Exception) {
+                            error = exception.message ?: if (isArabic) "تعذر إرسال الإجابة." else "Could not send your answer."
+                        } finally {
+                            posting = false
+                        }
+                    }
+                }
+            ) {
+                if (posting) CircularProgressIndicator()
+                else Text(if (isArabic) "إرسال الإجابة" else "Send answer")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !posting) {
+                Text(if (isArabic) "إغلاق" else "Close")
+            }
+        }
+    )
 }
