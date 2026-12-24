@@ -25,7 +25,8 @@ import kotlinx.coroutines.launch
 fun HelpRequestDialog(
     api: AppwriteRestClient,
     isArabic: Boolean,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onCreated: () -> Unit
 ) {
     var subject by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
@@ -95,6 +96,7 @@ fun HelpRequestDialog(
                             try {
                                 api.createQuestion(subject, body)
                                 published = true
+                                onCreated()
                             } catch (exception: Exception) {
                                 error = exception.message ?: if (isArabic) "تعذر نشر الطلب. حاول مجدداً." else "Could not publish the request. Please try again."
                             } finally {
