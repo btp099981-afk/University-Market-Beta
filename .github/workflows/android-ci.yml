@@ -16,6 +16,7 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,7 +37,7 @@ jobs:
         with:
           gradle-version: "9.6.0"
       - name: Run unit tests and assemble debug APK
-        run: gradle --no-daemon test assembleDebug
+        run: gradle --no-daemon --console=plain test assembleDebug
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
