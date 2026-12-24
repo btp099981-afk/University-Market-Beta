@@ -75,7 +75,7 @@ fun AuthScreen(api: AppwriteRestClient, onAuthenticated: () -> Unit) {
             if (registerMode) {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { name = it; error = null },
+                    onValueChange = { name = it.take(128); error = null },
                     label = { Text(if (isArabic) "الاسم الظاهر" else "Display name") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -83,7 +83,7 @@ fun AuthScreen(api: AppwriteRestClient, onAuthenticated: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = specialty,
-                    onValueChange = { specialty = it; error = null },
+                    onValueChange = { specialty = it.take(64); error = null },
                     label = { Text(if (isArabic) "التخصص" else "Field of study") },
                     placeholder = { Text(if (isArabic) "طب، أسنان، صيدلة، تمريض، مختبرات..." else "Medicine, Dentistry, Pharmacy, Nursing, Laboratory...") },
                     singleLine = true,
@@ -92,7 +92,7 @@ fun AuthScreen(api: AppwriteRestClient, onAuthenticated: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = university,
-                    onValueChange = { university = it },
+                    onValueChange = { university = it.take(128) },
                     label = { Text(if (isArabic) "الجامعة (اختياري)" else "University (optional)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -102,7 +102,7 @@ fun AuthScreen(api: AppwriteRestClient, onAuthenticated: () -> Unit) {
 
             OutlinedTextField(
                 value = email,
-                onValueChange = { email = it.trim(); error = null },
+                onValueChange = { email = it.trim().take(254); error = null },
                 label = { Text(if (isArabic) "البريد الإلكتروني" else "Email") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
