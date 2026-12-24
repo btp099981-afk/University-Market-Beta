@@ -1,5 +1,6 @@
 package com.bilzavo.sanad
 
+import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.bilzavo.sanad.data.AppwriteRestClient
 import kotlinx.coroutines.launch
@@ -128,6 +130,7 @@ private fun HelpRequestDetailDialog(
     var sent by remember(question.id) { mutableStateOf(false) }
     var refreshKey by remember(question.id) { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     LaunchedEffect(question.id, refreshKey) {
         loading = true
@@ -161,6 +164,25 @@ private fun HelpRequestDetailDialog(
                     style = MaterialTheme.typography.labelSmall,
                     color = Color(0xFF718491)
                 )
+                TextButton(
+                    onClick = {
+                        val shareText = buildString {
+                            append("SANAD · ")
+                            append(question.subject)
+                            append("\n\n")
+                            append(question.body)
+                            append("\n\n")
+                            append(if (isArabic) "طلب مساعدة دراسية من مجتمع سند." else "A study-help request from the SANAD community.")
+                        }
+                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, shareText)
+                        }
+                        context.startActivity(Intent.createChooser(sendIntent, if (isArabic) "مشاركة الطلب" else "Share request"))
+                    }
+                ) {
+                    Text(if (isArabic) "مشاركة الطلب" else "Share request")
+                }
                 Spacer(Modifier.height(4.dp))
                 Text(if (isArabic) "الإجابات" else "Answers", style = MaterialTheme.typography.titleSmall)
                 if (loading) {
