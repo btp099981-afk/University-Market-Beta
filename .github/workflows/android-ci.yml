@@ -1,16 +1,13 @@
 name: SANAD Android CI
 
 on:
-  push:
-    branches:
-      - feature/sanad-android-first-foundation
   pull_request:
     branches:
       - main
-      - feature/sanad-android-first-foundation
+  workflow_dispatch:
 
 concurrency:
-  group: sanad-android-${{ github.head_ref || github.ref_name }}
+  group: sanad-android-pr-${{ github.event.pull_request.number || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
