@@ -77,7 +77,11 @@ class AppwriteRestClient(context: Context) {
         studyYear: String? = null,
         bio: String? = null
     ): JSONObject {
-        require(name.isNotBlank() && specialty.isNotBlank())
+        require(name.isNotBlank() && name.length <= 128)
+        require(specialty.isNotBlank() && specialty.length <= 64)
+        require(university == null || university.length <= 128)
+        require(studyYear == null || studyYear.length <= 40)
+        require(bio == null || bio.length <= 10_000)
         val account = currentAccount()
         val userId = account.getString("$" + "id")
         val data = JSONObject()
