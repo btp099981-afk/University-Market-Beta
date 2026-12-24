@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,9 +43,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.bilzavo.sanad.data.AppwriteRestClient
 import androidx.compose.ui.unit.sp
 
 private val Navy = Color(0xFF102F45)
@@ -66,6 +69,38 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun SanadApp() {
+    val context = LocalContext.current
+    val api = remember(context) { AppwriteRestClient(context.applicationContext) }
+    var authState by rememberSaveable { mutableStateOf("checking") }
+
+    LaunchedEffect(api) {
+        authState = try {
+            api.currentAccount()
+            "signed_in"
+        } catch (_: Exception) {
+            "signed_out"
+        }
+    }
+
+    if (authState == "checking") {
+        Surface(modifier = Modifier.fillMaxSize(), color = Canvas) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("SANAD", color = Navy, fontSize = 28.sp, fontWeight = FontWeight.Black)
+            }
+        }
+        return
+    }
+
+    if (authState != "signed_in") {
+        AuthScreen(api = api, onAuthenticated = { authState = "signed_in" })
+        return
+    }
+
+    SanadMainApp()
+}
+
+@Composable
+private fun SanadMainApp() {
     var language by rememberSaveable { mutableStateOf("ar") }
     var destination by rememberSaveable { mutableStateOf(Destination.HOME) }
     var showRequest by rememberSaveable { mutableStateOf(false) }
