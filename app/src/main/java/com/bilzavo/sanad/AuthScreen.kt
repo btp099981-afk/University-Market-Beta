@@ -141,7 +141,7 @@ fun AuthScreen(api: AppwriteRestClient, onAuthenticated: () -> Unit) {
                                 if (registerMode) {
                                     api.register(name.trim(), email.trim(), password)
                                     try {
-                                        api.saveProfile(name.trim(), specialty.trim(), university.trim().ifBlank { null })
+                                        api.saveProfile(name.trim(), specialty.trim(), university.trim().takeIf { it.isNotBlank() })
                                     } catch (profileError: Exception) {
                                         registerMode = false
                                         error = if (isArabic) {
