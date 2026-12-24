@@ -114,7 +114,7 @@ fun GameHub(isArabic: Boolean) {
                     Column(Modifier.weight(1f)) {
                         Text(title, style = MaterialTheme.typography.titleSmall)
                         Text(reason, color = Color(0xFF718491), style = MaterialTheme.typography.bodySmall)
-                        Text(if (item.game.id == "term-match") { if (isArabic) "متاحة دون إنترنت" else "Playable offline" } else { if (isArabic) "قيد التطوير" else "In development" }, color = if (item.game.id == "term-match") Color(0xFF168B78) else Color(0xFF718491), style = MaterialTheme.typography.labelSmall)
+                        Text(if (item.game.id == "term-match" || item.game.id == "memory-pairs") { if (isArabic) "متاحة دون إنترنت" else "Playable offline" } else { if (isArabic) "قيد التطوير" else "In development" }, color = if (item.game.id == "term-match" || item.game.id == "memory-pairs") Color(0xFF168B78) else Color(0xFF718491), style = MaterialTheme.typography.labelSmall)
                     }
                     Text(if (item.game.id == "term-match" || item.game.id == "memory-pairs") { if (isArabic) "ابدأ ←" else "Play →" } else { if (isArabic) "قريباً" else "Planned" }, color = Color(0xFF1769AA))
                 }
