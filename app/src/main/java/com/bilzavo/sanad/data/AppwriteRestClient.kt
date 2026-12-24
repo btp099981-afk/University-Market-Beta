@@ -213,7 +213,7 @@ class AppwriteRestClient(context: Context) {
             method = "POST",
             path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/messages/rows",
             body = JSONObject()
-                .put("rowId", "unique")
+                .put("rowId", "unique()")
                 .put("data", data)
                 .put("permissions", permissions),
             authenticated = true
@@ -315,7 +315,7 @@ class AppwriteRestClient(context: Context) {
             method = "POST",
             path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/answers/rows",
             body = JSONObject()
-                .put("rowId", "unique")
+                .put("rowId", "unique()")
                 .put("data", data)
                 .put("permissions", permissions),
             authenticated = true
@@ -357,7 +357,7 @@ class AppwriteRestClient(context: Context) {
             method = "POST",
             path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/questions/rows",
             body = JSONObject()
-                .put("rowId", "unique")
+                .put("rowId", "unique()")
                 .put("data", data)
                 .put("permissions", permissions),
             authenticated = true
