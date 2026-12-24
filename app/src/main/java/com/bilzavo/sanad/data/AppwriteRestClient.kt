@@ -278,10 +278,13 @@ class AppwriteRestClient(context: Context) {
         require(question.optString("author_id") == userId) {
             "Only the request owner can close this request."
         }
+        val permissions = question.optJSONArray("$" + "permissions") ?: org.json.JSONArray()
         return request(
             method = "PUT",
             path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/questions/rows/${encode(questionId)}",
-            body = JSONObject().put("data", JSONObject().put("status", "closed")),
+            body = JSONObject()
+                .put("data", JSONObject().put("status", "closed"))
+                .put("permissions", permissions),
             authenticated = true
         ).body
     }
