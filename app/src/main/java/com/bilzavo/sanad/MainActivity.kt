@@ -147,14 +147,14 @@ private fun SanadMainApp(api: AppwriteRestClient) {
                             item { WelcomeHero(isArabic, onAsk = { showRequest = true }) }
                             item { QuickActions(isArabic, onAsk = { showRequest = true }, onHelp = { destination = Destination.HELP }) }
                             item { SectionTitle(if (isArabic) "طلبات تحتاج إلى مساعدة" else "Students asking for help", if (isArabic) "اكتشف الطلبات" else "Explore") }
-                            item { RequestPreview(isArabic) }
+                            item { HelpRequestFeed(api, isArabic) }
                             item { SectionTitle(if (isArabic) "كيف يعمل سند؟" else "How SANAD works", "") }
                             item { HowItWorks(isArabic) }
                         }
                         Destination.HELP -> {
                             item { PageIntro(if (isArabic) "اطلب أو قدّم المساعدة" else "Get or offer help", if (isArabic) "اطلب شرحاً لدرس، أو اعرض خبرتك لمساعدة زميل." else "Ask someone to explain a lesson, or offer your knowledge to a peer.") }
                             item { QuickActions(isArabic, onAsk = { showRequest = true }, onHelp = { showRequest = true }) }
-                            item { RequestPreview(isArabic) }
+                            item { HelpRequestFeed(api, isArabic) }
                         }
                         Destination.COMMUNITY -> {
                             item { PageIntro(if (isArabic) "مجتمعات الدراسة" else "Study communities", if (isArabic) "مساحات صغيرة للتعلّم والنقاش والتعاون." else "Small spaces for learning, discussion and collaboration.") }
