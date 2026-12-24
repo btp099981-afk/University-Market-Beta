@@ -158,10 +158,8 @@ private fun SanadMainApp(api: AppwriteRestClient, onSignedOut: () -> Unit) {
                             item { HelpRequestFeed(api, isArabic, refreshKey = feedRefreshKey) }
                         }
                         Destination.COMMUNITY -> {
-                            item { PageIntro(if (isArabic) "مجتمعات الدراسة" else "Study communities", if (isArabic) "مساحات صغيرة للتعلّم والنقاش والتعاون." else "Small spaces for learning, discussion and collaboration.") }
-                            item { FeatureCard("01", if (isArabic) "مجموعات حسب المادة" else "Subject-based groups", if (isArabic) "اجتمع مع زملائك حول مادة أو موضوع محدد." else "Study with peers around a subject or topic.") }
-                            item { FeatureCard("02", if (isArabic) "أسئلة وإجابات" else "Questions and answers", if (isArabic) "شارك ما تعرفه واستفد من خبرات الآخرين." else "Share what you know and learn from others.") }
-                            item { FeatureCard("03", if (isArabic) "شارك رابط مجموعتك" else "Share your group", if (isArabic) "ادعُ زملاءك من واتساب والمنصات الأخرى." else "Invite classmates from WhatsApp and other platforms.") }
+                            item { PageIntro(if (isArabic) "مجتمع سند" else "SANAD Community", if (isArabic) "اعثر على زملائك وابدأ محادثات خاصة للمساعدة والتعاون." else "Find peers and start private conversations for help and collaboration.") }
+                            item { CommunityPanel(api, isArabic) }
                         }
                         Destination.PLAY -> { item { GameHub(isArabic) } }
                         Destination.PROFILE -> {
