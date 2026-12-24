@@ -2,6 +2,36 @@
 Version: 0.1 (approved foundation)  
 Status: implementation baseline, not a public-launch approval.
 
+## F. Games, play and personalized discovery
+SANAD should be enjoyable to revisit even when a student does not currently need help, without becoming a distracting or manipulative arcade.
+
+### Games experience
+- Add a dedicated Play destination and a compact Home discovery module.
+- Begin with original, lightweight, offline-capable mini-games: medical term matching; medical word puzzles; memory pairs; general logic puzzles.
+- Add educational clinical-reasoning rounds and anatomy/physiology activities in a later phase, using original or properly licensed assets.
+- Games are educational entertainment, never diagnosis, clinical competency certification, or a substitute for supervised training.
+- Optimize for low-end Android devices, low data use, short sessions, pause/restart and clear feedback.
+
+### Personalization
+- On first Play visit, optionally ask what each student enjoys; include Skip and allow edits later.
+- Categories: medical quizzes, anatomy/physiology, clinical cases, word games, logic puzzles, memory games, casual non-medical games, multiplayer challenges.
+- Let users choose round length, challenge level and solo/friend/group preferences.
+- Recommend from explicit interests and voluntary recent play only; show a short reason for each recommendation.
+- Include “Not interested”, “Show me less”, reset recommendations and disable-personalization controls.
+- Never scrape contacts, infer sensitive traits, or infer academic weakness. Browsing all games must work without personalization.
+
+### Social play and healthy engagement
+- Friend and group challenges are later-phase features; do not show them until backend matchmaking and score validation work.
+- Leaderboards are opt-in, pseudonymous and limited to chosen groups; no public ranking of academic ability.
+- Use cosmetic badges only. No gambling, betting, loot boxes, pay-to-win, forced notifications, manipulative streak penalties, autoplay or ad-gated essential play.
+- Optional rewarded ads, if ever introduced, must be clearly labeled, frequency-capped and never required to play.
+
+### Games MVP and quality gates
+- Phase 1: three real mini-games (medical term match, medical word puzzle, general memory/logic), interest selection and transparent preference-based recommendations.
+- Every shipped game needs instructions, pause/restart, Arabic and English, correct RTL/LTR, offline support and an end-to-end test.
+- Track only necessary events: starts, completions, voluntary ratings and recommendation hides/resets.
+- Never ship a tile that leads to a placeholder or claims multiplayer before it exists.
+
 ## Product promise
 SANAD helps students find and provide practical peer support: ask for help understanding a lesson, offer an explanation, study together, and connect respectfully. SANAD complements messaging networks such as WhatsApp; it does not try to replace them.
 
