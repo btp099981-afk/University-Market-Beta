@@ -96,11 +96,11 @@ private fun SanadApp() {
         return
     }
 
-    SanadMainApp()
+    SanadMainApp(api)
 }
 
 @Composable
-private fun SanadMainApp() {
+private fun SanadMainApp(api: AppwriteRestClient) {
     var language by rememberSaveable { mutableStateOf("ar") }
     var destination by rememberSaveable { mutableStateOf(Destination.HOME) }
     var showRequest by rememberSaveable { mutableStateOf(false) }
@@ -172,15 +172,10 @@ private fun SanadMainApp() {
                 }
             }
             if (showRequest) {
-                AlertDialog(
-                    onDismissRequest = { showRequest = false },
-                    title = { Text(if (isArabic) "اطلب مساعدة" else "Request help") },
-                    text = { Text(if (isArabic) "ستتم إضافة نموذج الطلب وربطه بحسابك في المرحلة التالية. هذه شاشة تأسيسية وليست طلباً منشوراً." else "The request form and account connection are the next milestone. This foundation screen does not publish a real request.") },
-                    confirmButton = {
-                        TextButton(onClick = { showRequest = false }) {
-                            Text(if (isArabic) "حسناً" else "Got it")
-                        }
-                    }
+                HelpRequestDialog(
+                    api = api,
+                    isArabic = isArabic,
+                    onDismiss = { showRequest = false }
                 )
             }
         }
