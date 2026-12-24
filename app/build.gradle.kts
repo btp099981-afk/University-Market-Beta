@@ -5,11 +5,7 @@ plugins {
 
 android {
     namespace = "com.bilzavo.sanad"
-    compileSdk {
-        version = release(37) {
-            minorApiLevel = 2
-        }
-    }
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.bilzavo.sanad"
