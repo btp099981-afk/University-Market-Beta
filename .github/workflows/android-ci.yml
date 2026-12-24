@@ -9,6 +9,10 @@ on:
       - main
       - feature/sanad-android-first-foundation
 
+concurrency:
+  group: sanad-android-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
