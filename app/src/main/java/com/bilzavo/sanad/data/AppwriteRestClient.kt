@@ -147,16 +147,21 @@ class AppwriteRestClient(context: Context) {
         try {
             val status = connection.responseCode
             if (persistSessionCookie && status in 200..299) {
-                val cookiePair = connection.headerFields.entries
+                val cookiePrefix = "a_session_${AppwriteConfig.PROJECT_ID}"
+                val cookieHeader = connection.headerFields.entries
                     .firstOrNull { it.key?.equals("Set-Cookie", ignoreCase = true) == true }
                     ?.value
                     .orEmpty()
-                    .firstOrNull { it.startsWith("a_session_${AppwriteConfig.PROJECT_ID}=") }
-                    ?.substringBefore(';')
-                if (cookiePair.isNullOrBlank()) {
+                    .map { it.substringBefore(';') }
+                    .filter { pair ->
+                        val name = pair.substringBefore('=')
+                        name == cookiePrefix || name == "${cookiePrefix}_legacy"
+                    }
+                    .joinToString("; ")
+                if (cookieHeader.isBlank()) {
                     throw IllegalStateException("Appwrite did not return a session cookie.")
                 }
-                sessions.save(cookiePair)
+                sessions.save(cookieHeader)
             }
 
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
