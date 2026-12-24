@@ -32,11 +32,24 @@ import com.bilzavo.sanad.games.GameCategory
 import com.bilzavo.sanad.games.GameCatalog
 import com.bilzavo.sanad.games.PlayPreferences
 
-private data class TermQuestion(val prompt: String, val options: List<String>, val answer: Int, val explanation: String)
+private data class TermQuestion(
+    val promptEn: String, val promptAr: String,
+    val optionsEn: List<String>, val optionsAr: List<String>,
+    val answer: Int, val explanationEn: String, val explanationAr: String
+)
 private val starterQuestions = listOf(
-    TermQuestion("What does bradycardia mean?", listOf("Fast heart rate", "Slow heart rate", "High blood pressure"), 1, "Bradycardia means a slower-than-expected heart rate."),
-    TermQuestion("Which term means difficulty breathing?", listOf("Dyspnea", "Dysphagia", "Diplopia"), 0, "Dyspnea means difficult or uncomfortable breathing."),
-    TermQuestion("What is the medical term for low blood sugar?", listOf("Hyperglycemia", "Hypoglycemia", "Hypertension"), 1, "Hypoglycemia means blood glucose lower than normal.")
+    TermQuestion("What does bradycardia mean?", "ماذا يعني مصطلح Bradycardia؟",
+        listOf("Fast heart rate", "Slow heart rate", "High blood pressure"),
+        listOf("سرعة ضربات القلب", "بطء ضربات القلب", "ارتفاع ضغط الدم"), 1,
+        "Bradycardia means a slower-than-expected heart rate.", "يعني بطء القلب أن معدل ضربات القلب أقل من المتوقع."),
+    TermQuestion("Which term means difficulty breathing?", "أي مصطلح يعني صعوبة التنفس؟",
+        listOf("Dyspnea", "Dysphagia", "Diplopia"),
+        listOf("Dyspnea – ضيق التنفس", "Dysphagia – صعوبة البلع", "Diplopia – ازدواج الرؤية"), 0,
+        "Dyspnea means difficult or uncomfortable breathing.", "Dyspnea تعني صعوبة التنفس أو الشعور بعدم الارتياح أثناء التنفس."),
+    TermQuestion("What is the medical term for low blood sugar?", "ما المصطلح الطبي لانخفاض سكر الدم؟",
+        listOf("Hyperglycemia", "Hypoglycemia", "Hypertension"),
+        listOf("Hyperglycemia – ارتفاع سكر الدم", "Hypoglycemia – انخفاض سكر الدم", "Hypertension – ارتفاع ضغط الدم"), 1,
+        "Hypoglycemia means blood glucose lower than normal.", "Hypoglycemia تعني انخفاض مستوى الجلوكوز في الدم عن المعدل الطبيعي.")
 )
 
 @Composable
@@ -111,13 +124,13 @@ fun GameHub(isArabic: Boolean) {
             title = { Text(if (isArabic) "تحدي المصطلحات · ${questionIndex + 1}/3" else "Term Match · ${questionIndex + 1}/3") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(question.prompt)
-                    question.options.forEachIndexed { index, option ->
+                    Text(if (isArabic) question.promptAr else question.promptEn)
+                    (if (isArabic) question.optionsAr else question.optionsEn).forEachIndexed { index, option ->
                         OutlinedButton(onClick = { if (selected == null) { selected = index; if (index == question.answer) score++ } }, enabled = selected == null) { Text(option) }
                     }
                     if (selected != null) {
                         Text(if (selected == question.answer) { if (isArabic) "إجابة صحيحة!" else "Correct!" } else { if (isArabic) "ليست الإجابة الصحيحة." else "Not quite." })
-                        Text(question.explanation, style = MaterialTheme.typography.bodySmall)
+                        Text(if (isArabic) question.explanationAr else question.explanationEn, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             },
