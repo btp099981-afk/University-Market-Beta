@@ -96,11 +96,11 @@ private fun SanadApp() {
         return
     }
 
-    SanadMainApp(api)
+    SanadMainApp(api) { authState = "signed_out" }
 }
 
 @Composable
-private fun SanadMainApp(api: AppwriteRestClient) {
+private fun SanadMainApp(api: AppwriteRestClient, onSignedOut: () -> Unit) {
     var language by rememberSaveable { mutableStateOf("ar") }
     var destination by rememberSaveable { mutableStateOf(Destination.HOME) }
     var showRequest by rememberSaveable { mutableStateOf(false) }
@@ -164,8 +164,7 @@ private fun SanadMainApp(api: AppwriteRestClient) {
                         }
                         Destination.PLAY -> { item { GameHub(isArabic) } }
                         Destination.PROFILE -> {
-                            item { PageIntro(if (isArabic) "ملفك في سند" else "Your SANAD profile", if (isArabic) "سيظهر هنا ملفك ومساعداتك ورصيد المكافآت بعد ربط الحساب." else "Your profile, help activity and reward credits will appear here after account integration.") }
-                            item { FeatureCard("✦", if (isArabic) "رصيد SANAD" else "SANAD Credits", if (isArabic) "رصيد مكافآت غير نقدي للمشاركة المفيدة، وليس محفظة مالية." else "Non-cash rewards for meaningful participation, not a wallet.") }
+                            item { ProfilePanel(api, isArabic, onSignedOut) }
                         }
                     }
                     item { Spacer(Modifier.height(8.dp)) }
