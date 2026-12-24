@@ -97,6 +97,12 @@ fun AuthScreen(api: AppwriteRestClient, onAuthenticated: () -> Unit) {
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                Text(
+                    if (isArabic) "اسمك وتخصصك وجامعتك تظهر للطلاب في دليل المجتمع. بريدك الإلكتروني لا يظهر للعامة."
+                    else "Your name, field and university appear in the student directory. Your email is not public.",
+                    color = Color(0xFF718491),
+                    style = MaterialTheme.typography.bodySmall
+                )
                 Spacer(Modifier.height(8.dp))
             }
 
