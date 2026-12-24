@@ -88,9 +88,9 @@ class AppwriteRestClient(context: Context) {
             .put("user_id", userId)
             .put("name", name.trim())
             .put("specialty", specialty.trim())
-        university?.takeIf { it.isNotBlank() }?.let { data.put("university", it.trim()) }
-        studyYear?.takeIf { it.isNotBlank() }?.let { data.put("study_year", it.trim()) }
-        bio?.takeIf { it.isNotBlank() }?.let { data.put("bio", it.trim()) }
+        university?.let { data.put("university", it.trim()) }
+        studyYear?.let { data.put("study_year", it.trim()) }
+        bio?.let { data.put("bio", it.trim()) }
 
         val permissions = org.json.JSONArray()
             .put("read(\"any\")")
