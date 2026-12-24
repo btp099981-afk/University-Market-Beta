@@ -164,13 +164,19 @@ private fun PrivateMessageDialog(
         loading = true
         try {
             currentUserId = api.currentAccount().optString("$" + "id")
-            messages = api.listMessagesWith(student.id).map { row ->
+            val rows = api.listMessagesWith(student.id)
+            messages = rows.map { row ->
                 PrivateMessageItem(
                     id = row.optString("$" + "id"),
                     senderId = row.optString("sender_id"),
                     senderName = row.optString("sender_name"),
                     body = row.optString("body")
                 )
+            }
+            rows.filter { row ->
+                row.optString("receiver_id") == currentUserId && !row.optBoolean("is_read")
+            }.forEach { row ->
+                runCatching { api.markMessageRead(row.optString("$" + "id")) }
             }
             error = null
         } catch (exception: Exception) {
