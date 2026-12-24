@@ -123,6 +123,19 @@ class AppwriteRestClient(context: Context) {
         }
     }
 
+    suspend fun listQuestions(limit: Int = 25): JSONObject {
+        require(limit in 1..100)
+        val newestFirst = JSONObject()
+            .put("method", "orderDesc")
+            .put("attribute", "created_at")
+        val query = URLEncoder.encode(newestFirst.toString(), "UTF-8")
+        return request(
+            method = "GET",
+            path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/questions/rows?queries%5B%5D=$query&limit=$limit&total=false",
+            authenticated = true
+        ).body
+    }
+
     suspend fun createQuestion(subject: String, body: String): JSONObject {
         require(subject.isNotBlank() && subject.length <= 80)
         require(body.isNotBlank() && body.length <= 5_000)
