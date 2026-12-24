@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -30,7 +29,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -256,31 +254,6 @@ private fun SectionTitle(title: String, action: String) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         if (action.isNotBlank()) Text(action, color = Blue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-private fun RequestPreview(isArabic: Boolean) {
-    Column(Modifier.padding(horizontal = 16.dp).background(Color.White, RoundedCornerShape(18.dp)).padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(36.dp).background(Color(0xFFE7F1F5), CircleShape), contentAlignment = Alignment.Center) {
-                Text("ط", color = Blue, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(if (isArabic) "طلب توضيحي تجريبي" else "Illustrative help request", color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text(if (isArabic) "مثال للواجهة · ليس طلباً حقيقياً" else "UI example · not a live request", color = Muted, fontSize = 10.sp)
-            }
-            Surface(color = Color(0xFFEAF5F1), shape = RoundedCornerShape(20.dp)) {
-                Text(if (isArabic) "شرح درس" else "Lesson help", color = Teal, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp))
-            }
-        }
-        Text(if (isArabic) "أحتاج مساعدة في فهم أساسيات فسيولوجيا القلب." else "I need help understanding the basics of cardiac physiology.", color = Ink, fontSize = 14.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 13.dp))
-        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (isArabic) "طب بشري" else "Medicine", color = Muted, fontSize = 11.sp)
-            Text("•", color = Muted)
-            Text(if (isArabic) "مساعدة مجانية أو باتفاق" else "Free or by agreement", color = Muted, fontSize = 11.sp)
-        }
     }
 }
 
