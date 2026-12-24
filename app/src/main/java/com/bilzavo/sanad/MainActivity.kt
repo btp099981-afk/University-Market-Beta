@@ -55,7 +55,7 @@ private val Ink = Color(0xFF173449)
 private val Muted = Color(0xFF718491)
 private val Border = Color(0xFFE3EAED)
 
-private enum class Destination { HOME, HELP, COMMUNITY, PROFILE }
+private enum class Destination { HOME, HELP, COMMUNITY, PLAY, PROFILE }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -127,6 +127,7 @@ private fun SanadApp() {
                             item { FeatureCard("02", if (isArabic) "أسئلة وإجابات" else "Questions and answers", if (isArabic) "شارك ما تعرفه واستفد من خبرات الآخرين." else "Share what you know and learn from others.") }
                             item { FeatureCard("03", if (isArabic) "شارك رابط مجموعتك" else "Share your group", if (isArabic) "ادعُ زملاءك من واتساب والمنصات الأخرى." else "Invite classmates from WhatsApp and other platforms.") }
                         }
+                        Destination.PLAY -> { item { GameHub(isArabic) } }
                         Destination.PROFILE -> {
                             item { PageIntro(if (isArabic) "ملفك في سند" else "Your SANAD profile", if (isArabic) "سيظهر هنا ملفك ومساعداتك ورصيد المكافآت بعد ربط الحساب." else "Your profile, help activity and reward credits will appear here after account integration.") }
                             item { FeatureCard("✦", if (isArabic) "رصيد SANAD" else "SANAD Credits", if (isArabic) "رصيد مكافآت غير نقدي للمشاركة المفيدة، وليس محفظة مالية." else "Non-cash rewards for meaningful participation, not a wallet.") }
@@ -296,6 +297,7 @@ private fun NavigationBar(selected: Destination, isArabic: Boolean, onSelect: (D
             NavItem("⌂", if (isArabic) "الرئيسية" else "Home", selected == Destination.HOME) { onSelect(Destination.HOME) }
             NavItem("＋", if (isArabic) "المساعدة" else "Help", selected == Destination.HELP) { onSelect(Destination.HELP) }
             NavItem("◎", if (isArabic) "المجتمع" else "Community", selected == Destination.COMMUNITY) { onSelect(Destination.COMMUNITY) }
+            NavItem("🎮", if (isArabic) "العب" else "Play", selected == Destination.PLAY) { onSelect(Destination.PLAY) }
             NavItem("♙", if (isArabic) "حسابي" else "Profile", selected == Destination.PROFILE) { onSelect(Destination.PROFILE) }
         }
     }
