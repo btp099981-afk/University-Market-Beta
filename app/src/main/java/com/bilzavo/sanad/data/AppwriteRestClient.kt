@@ -1,0 +1,170 @@
+package com.bilzavo.sanad.data
+
+import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+
+class AppwriteApiException(
+    val statusCode: Int,
+    override val message: String
+) : Exception(message)
+
+/**
+ * Minimal Appwrite REST client for Android.
+ * It uses the signed-in user's session cookie only; never embed an Appwrite API key in the app.
+ */
+class AppwriteRestClient(context: Context) {
+    private val sessions = SecureSessionStore(context.applicationContext)
+
+    suspend fun register(name: String, email: String, password: String): JSONObject {
+        require(name.isNotBlank() && email.isNotBlank() && password.length >= 8)
+        request(
+            method = "POST",
+            path = "/account",
+            body = JSONObject()
+                .put("userId", "unique")
+                .put("name", name.trim())
+                .put("email", email.trim())
+                .put("password", password)
+        )
+        return login(email.trim(), password)
+    }
+
+    suspend fun login(email: String, password: String): JSONObject {
+        require(email.isNotBlank() && password.isNotBlank())
+        request(
+            method = "POST",
+            path = "/account/sessions/email",
+            body = JSONObject().put("email", email.trim()).put("password", password),
+            persistSessionCookie = true
+        )
+        return currentAccount()
+    }
+
+    suspend fun currentAccount(): JSONObject =
+        request(method = "GET", path = "/account", authenticated = true).body
+
+    suspend fun logout() {
+        if (sessions.read() == null) return
+        try {
+            request(method = "DELETE", path = "/account/sessions/current", authenticated = true)
+        } finally {
+            sessions.clear()
+        }
+    }
+
+    suspend fun getProfile(userId: String): JSONObject =
+        request(
+            method = "GET",
+            path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/profiles/rows/${encode(userId)}",
+            authenticated = true
+        ).body
+
+    suspend fun saveProfile(
+        name: String,
+        specialty: String,
+        university: String? = null,
+        studyYear: String? = null,
+        bio: String? = null
+    ): JSONObject {
+        require(name.isNotBlank() && specialty.isNotBlank())
+        val account = currentAccount()
+        val userId = account.getString("$" + "id")
+        val data = JSONObject()
+            .put("user_id", userId)
+            .put("name", name.trim())
+            .put("specialty", specialty.trim())
+        university?.takeIf { it.isNotBlank() }?.let { data.put("university", it.trim()) }
+        studyYear?.takeIf { it.isNotBlank() }?.let { data.put("study_year", it.trim()) }
+        bio?.takeIf { it.isNotBlank() }?.let { data.put("bio", it.trim()) }
+
+        val permissions = org.json.JSONArray()
+            .put("read(\"any\")")
+            .put("update(\"user:$userId\")")
+            .put("delete(\"user:$userId\")")
+
+        return try {
+            request(
+                method = "PATCH",
+                path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/profiles/rows/${encode(userId)}",
+                body = JSONObject().put("data", data),
+                authenticated = true
+            ).body
+        } catch (error: AppwriteApiException) {
+            if (error.statusCode != 404) throw error
+            request(
+                method = "POST",
+                path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/profiles/rows",
+                body = JSONObject()
+                    .put("rowId", userId)
+                    .put("data", data)
+                    .put("permissions", permissions),
+                authenticated = true
+            ).body
+        }
+    }
+
+    private suspend fun request(
+        method: String,
+        path: String,
+        body: JSONObject? = null,
+        authenticated: Boolean = false,
+        persistSessionCookie: Boolean = false
+    ): ApiResponse = withContext(Dispatchers.IO) {
+        val connection = (URL(AppwriteConfig.ENDPOINT + path).openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 15_000
+            readTimeout = 20_000
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("X-Appwrite-Project", AppwriteConfig.PROJECT_ID)
+            setRequestProperty("X-Appwrite-Response-Format", "2.8.0")
+            if (body != null) {
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+                outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            }
+            if (authenticated) {
+                val cookie = sessions.read() ?: throw IllegalStateException("Sign in is required.")
+                setRequestProperty("Cookie", cookie)
+            }
+        }
+
+        try {
+            val status = connection.responseCode
+            if (persistSessionCookie && status in 200..299) {
+                val cookiePair = connection.headerFields.entries
+                    .firstOrNull { it.key?.equals("Set-Cookie", ignoreCase = true) == true }
+                    ?.value
+                    .orEmpty()
+                    .firstOrNull { it.startsWith("a_session_${AppwriteConfig.PROJECT_ID}=") }
+                    ?.substringBefore(';')
+                if (cookiePair.isNullOrBlank()) {
+                    throw IllegalStateException("Appwrite did not return a session cookie.")
+                }
+                sessions.save(cookiePair)
+            }
+
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val responseText = stream?.use { input ->
+                BufferedReader(InputStreamReader(input, Charsets.UTF_8)).readText()
+            }.orEmpty()
+            val json = if (responseText.isBlank()) JSONObject() else JSONObject(responseText)
+            if (status !in 200..299) {
+                throw AppwriteApiException(status, json.optString("message", "Appwrite request failed ($status)."))
+            }
+            ApiResponse(json)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")
+
+    private data class ApiResponse(val body: JSONObject)
+}
