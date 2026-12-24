@@ -9,6 +9,10 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 class AppwriteApiException(
     val statusCode: Int,
@@ -117,6 +121,47 @@ class AppwriteRestClient(context: Context) {
                 authenticated = true
             ).body
         }
+    }
+
+    suspend fun createQuestion(subject: String, body: String): JSONObject {
+        require(subject.isNotBlank() && subject.length <= 80)
+        require(body.isNotBlank() && body.length <= 5_000)
+
+        val account = currentAccount()
+        val userId = account.getString("$" + "id")
+        val profile = getProfile(userId)
+        val authorName = profile.optString("name").ifBlank { account.optString("name") }
+        val specialty = profile.optString("specialty")
+        require(authorName.isNotBlank() && specialty.isNotBlank()) {
+            "Complete your student profile before publishing a help request."
+        }
+
+        val createdAt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }.format(Date())
+
+        val data = JSONObject()
+            .put("author_id", userId)
+            .put("author_name", authorName)
+            .put("specialty", specialty)
+            .put("subject", subject.trim())
+            .put("body", body.trim())
+            .put("created_at", createdAt)
+
+        val permissions = org.json.JSONArray()
+            .put("read(\"any\")")
+            .put("update(\"user:$userId\")")
+            .put("delete(\"user:$userId\")")
+
+        return request(
+            method = "POST",
+            path = "/tablesdb/${AppwriteConfig.DATABASE_ID}/tables/questions/rows",
+            body = JSONObject()
+                .put("rowId", "unique")
+                .put("data", data)
+                .put("permissions", permissions),
+            authenticated = true
+        ).body
     }
 
     private suspend fun request(
