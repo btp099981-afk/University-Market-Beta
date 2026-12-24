@@ -182,6 +182,9 @@ private fun PrivateMessageDialog(
                     color = Color(0xFF9B6A32),
                     style = MaterialTheme.typography.bodySmall
                 )
+                TextButton(onClick = { refreshKey++ }) {
+                    Text(if (isArabic) "تحديث المحادثة" else "Refresh conversation")
+                }
                 if (loading) CircularProgressIndicator()
                 else if (messages.isEmpty()) Text(if (isArabic) "ابدأ المحادثة برسالة محترمة." else "Start the conversation with a respectful message.", color = Color(0xFF718491))
                 else messages.forEach { message ->
