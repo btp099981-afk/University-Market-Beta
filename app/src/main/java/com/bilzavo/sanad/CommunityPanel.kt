@@ -55,6 +55,7 @@ fun CommunityPanel(api: AppwriteRestClient, isArabic: Boolean) {
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<StudentDirectoryItem?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
 
     LaunchedEffect(api) {
         loading = true
@@ -88,6 +89,13 @@ fun CommunityPanel(api: AppwriteRestClient, isArabic: Boolean) {
         }
     }
 
+    val visibleStudents = students.filter { student ->
+        searchQuery.isBlank() ||
+            student.name.contains(searchQuery, ignoreCase = true) ||
+            student.specialty.contains(searchQuery, ignoreCase = true) ||
+            student.university.contains(searchQuery, ignoreCase = true)
+    }
+
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -99,11 +107,19 @@ fun CommunityPanel(api: AppwriteRestClient, isArabic: Boolean) {
             color = Color(0xFF718491),
             style = MaterialTheme.typography.bodySmall
         )
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            label = { Text(if (isArabic) "ابحث بالاسم أو التخصص أو الجامعة" else "Search name, field or university") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
         when {
             loading -> CircularProgressIndicator()
             error -> Text(if (isArabic) "تعذر تحميل الطلاب. تحقق من الاتصال." else "Could not load students. Check your connection.", color = Color(0xFF9B4545))
             students.isEmpty() -> Text(if (isArabic) "سيظهر الطلاب هنا عندما ينشئون ملفاتهم الشخصية." else "Students will appear here as they create their profiles.", color = Color(0xFF718491))
-            else -> students.forEach { student ->
+            visibleStudents.isEmpty() -> Text(if (isArabic) "لا توجد نتائج مطابقة." else "No matching students.", color = Color(0xFF718491))
+            else -> visibleStudents.forEach { student ->
                 Card(
                     modifier = Modifier.fillMaxWidth().clickable { selected = student },
                     colors = CardDefaults.cardColors(containerColor = Color.White),
