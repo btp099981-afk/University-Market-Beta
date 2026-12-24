@@ -42,3 +42,14 @@ Start as a single Gradle app module with feature packages if this materially red
 
 ## Definition of done
 A clean CI checkout builds a debug APK, unit tests pass, the app launches on a real/emulated device, Arabic/English navigation works, and auth/profile flows work against SANAD's own Appwrite project. No release APK or store-ready claim until signing, privacy, permissions, legal review and release testing are complete.
+
+
+## Play and personalized game discovery
+- Add a Play destination with a compact curated catalogue, not a wall of empty game tiles.
+- Phase 1 games: medical term matching, medical word puzzle, memory pairs and a general logic puzzle. Keep the first three shipped games fully playable before public release.
+- Ask optional explicit interests (medical quizzes, anatomy/physiology, cases, word games, logic, memory, casual, multiplayer); include Skip and editable preferences.
+- Recommend by selected interests, chosen difficulty and session length; explain each recommendation and provide reset/disable controls.
+- Use original or properly licensed content. Keep games offline-capable and low-data.
+- Multiplayer and leaderboards stay hidden until authenticated invitations, server-validated scores and moderation are implemented.
+- Game completion must never be represented as a clinical credential or diagnosis.
+- Add unit tests for preference ranking, disabled personalization and multiplayer readiness.
