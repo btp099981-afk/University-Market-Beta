@@ -37,3 +37,10 @@ jobs:
           gradle-version: "9.6.0"
       - name: Run unit tests and assemble debug APK
         run: gradle --no-daemon test assembleDebug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: sanad-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
